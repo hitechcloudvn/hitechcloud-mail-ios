@@ -73,7 +73,7 @@ struct SettingsTests {
         engine.fail("updateImapPassword", with: .NeedsAppPassword(accountId: "i1", provider: .yahoo))
         let ownPassword = await app.updateImapPassword("i1", password: "yahoo account password")
         #expect(ownPassword?.message == String(localized: "Yahoo takes only an app password here, not your Yahoo password. Make one in Yahoo’s Account security settings and paste it in."))
-        #expect(ownPassword?.help == URL(string: "https://support.hitechcloud.vn"))
+        #expect(ownPassword?.help == URL(string: "https://support.hitechcloud.vn/#yahoo"))
         #expect(app.signedOut.contains("i1"))
         #expect(app.alert == nil)
 

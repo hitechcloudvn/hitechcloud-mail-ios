@@ -10,6 +10,6 @@ extension AppPasswordProvider {
         case .aol: "aol"
         case .apple: "icloud"
         }
-        return URL(string: "https://support.hitechcloud.vn\(section)")!
+        return URL(string: "https://support.hitechcloud.vn/#\(section)")!
     }
 }
