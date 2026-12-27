@@ -88,7 +88,7 @@ nonisolated struct OAuthConfig: Sendable, Equatable {
     }
 }
 
-extension OAuthConfig {
+nonisolated extension OAuthConfig {
     /// Whether `provider` signs in through HiTechCloud ID rather than a client of its own.
     func viaHitechCloudID(_ provider: OAuthProvider) -> Bool {
         switch provider {
