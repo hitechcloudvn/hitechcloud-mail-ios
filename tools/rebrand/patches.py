@@ -221,6 +221,9 @@ def ios(root: Path):
          "(`https://push-mail.hitechcloud.vn`, a placeholder: no push server runs there yet, so push "
          "is off until HiTechCloud deploys one;", optional=True)
     edit(root, ".github/CODEOWNERS", "* @luangjokaj", "* @thanhan92f1", optional=True)
+    # The core's Swift API spells is_hitechcloud_mail_link as UniFFI does.
+    edit(root, "HiTechCloudMail/Model/AppModel+Links.swift", "isHiTechCloudMailLink(",
+         "isHitechcloudMailLink(", optional=True)
     # Folder names that the display rule turned into prose.
     for path in root.rglob("*"):
         if ".git" in path.parts or "tools" in path.parts or not path.is_file():

@@ -9,7 +9,7 @@ import UIKit
 extension AppModel {
     /// Whether an address is one of HiTechCloud Mail's own links, read by this version or not.
     nonisolated static func isMessageLink(_ url: URL) -> Bool {
-        isHiTechCloudMailLink(text: url.absoluteString)
+        isHitechcloudMailLink(text: url.absoluteString)
     }
 
     /// Opens the conversation of the email `link` names, from another app or a message:
