@@ -27,9 +27,14 @@ Upstream base: nimbra-mail/ios at commit `184220a2415ebb8779e379125128e759f531a4
    terms https://hitechcloud.vn/tos/, help and support https://support.hitechcloud.vn.
 5. Nothing points at upstream's servers or accounts: the Apple team id is empty (set
    HiTechCloud's in project.yml), the Gmail Pub/Sub topic is empty, the push server is
-   `push.mail.hitechcloud.vn`, a placeholder that does not resolve (push is off until
-   HiTechCloud runs a push server), and anonymous usage counts (PostHog) are only sent by a
+   `push-mail.hitechcloud.vn`, a reserved name with no server behind it yet (push is off
+   until HiTechCloud runs a push server there), and anonymous usage counts (PostHog) are only sent by a
    build given a key (none is).
+   Google and Microsoft sign-in carry no client id: HiTechCloud embeds no Google or
+   Microsoft OAuth client (the redirect scheme `msauth.vn.hitechcloud.mail` stays, unused).
+   Signing in to Gmail and Outlook is meant to go through HiTechCloud's IAM, which has no
+   flow for this app yet; until then those accounts are added with IMAP/SMTP and an app
+   password.
 6. The engine is HiTechCloud's release of the core: Swift package
    https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core, exact version
    0.1.132-hitechcloud.1 (`HiTechCloudMailCore`).

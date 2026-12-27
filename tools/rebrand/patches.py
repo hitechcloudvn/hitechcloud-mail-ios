@@ -217,8 +217,8 @@ def ios(root: Path):
              optional=True)
     # Upstream's push server repository has no HiTechCloud counterpart yet.
     edit(root, "docs/development.md",
-         "(`https://push.mail.hitechcloud.vn`, the [push](https://github.com/hitechcloudvn/push) repo;",
-         "(`https://push.mail.hitechcloud.vn`, a placeholder: no push server runs there yet, so push "
+         "(`https://push-mail.hitechcloud.vn`, the [push](https://github.com/hitechcloudvn/push) repo;",
+         "(`https://push-mail.hitechcloud.vn`, a placeholder: no push server runs there yet, so push "
          "is off until HiTechCloud deploys one;", optional=True)
     edit(root, ".github/CODEOWNERS", "* @luangjokaj", "* @thanhan92f1", optional=True)
     # Folder names that the display rule turned into prose.

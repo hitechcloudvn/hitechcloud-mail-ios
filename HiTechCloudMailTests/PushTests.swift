@@ -47,7 +47,7 @@ struct PushTests {
         #expect(app.pushStore.device?.token == "abcd01")
         let device = engine.state.withLock { $0.pushDevices.first }
         #expect(device?.environment == .sandbox)
-        #expect(device?.server.url == "https://push.mail.hitechcloud.vn")
+        #expect(device?.server.url == "https://push-mail.hitechcloud.vn")
         #expect(device.map { UUID(uuidString: $0.server.deviceId) != nil } == true)
         #expect(device?.server.deviceSecret.count == 43)
         // The extension's snapshot names both pushed accounts by their hints.

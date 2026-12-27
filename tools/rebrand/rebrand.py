@@ -75,7 +75,7 @@ TERMS = "https://hitechcloud.vn/tos/"
 RELEASES = f"https://github.com/{ORG}/{REPOS['desktop']}/releases"
 # No push server is run for HiTechCloud Mail yet: this host does not resolve, so push
 # stays off until one is deployed there (see CHANGES-HITECHCLOUD.md).
-PUSH_HOST = "push.mail.hitechcloud.vn"
+PUSH_HOST = "push-mail.hitechcloud.vn"
 BUNDLE = "vn.hitechcloud.mail"
 
 # --------------------------------------------------------------------------------------
@@ -140,6 +140,7 @@ NAME_RULES = [
     (r"\b([Xx])-nimbra-", r"\1-hitechcloud-mail-"),
     (r"\b([Xx])-NIMBRA-", r"\1-HITECHCLOUD-MAIL-"),
     # The URL scheme, nimbra:message/... and NIMBRA:... as people type it.
+    (r"Nimbra:(?=//)", "HiTechCloud-Mail:"),
     (r"nimbra:(?![: ])", KEBAB + ":"),
     (r"NIMBRA:(?![: ])", KEBAB.upper() + ":"),
     (r"Nimbra\.app\b", IDENT + ".app"),
