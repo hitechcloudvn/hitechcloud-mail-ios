@@ -19,6 +19,9 @@ struct AddAccountView: View {
     /// The visible height, so a short page sits in the middle (the iPad's sheet).
     @State private var visible: CGFloat = 0
 
+    private var googleViaID: Bool { OAuthConfig.bundled.viaHitechCloudID(.google) }
+    private var microsoftViaID: Bool { OAuthConfig.bundled.viaHitechCloudID(.microsoft) }
+
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
@@ -26,20 +29,25 @@ struct AddAccountView: View {
                     .padding(.bottom, 32)
                 VStack(spacing: 12) {
                     ProviderCard(
-                        title: "Google",
-                        detail: OAuthProvider.googleSignInForNew
+                        title: googleViaID ? "Gmail qua HiTechCloud ID" : "Google",
+                        detail: googleViaID
+                            ? "Gmail and Google Workspace. Sign in with your HiTechCloud ID, then allow access on Google’s page."
+                            : OAuthProvider.googleSignInForNew
                             ? "Gmail and Google Workspace. You sign in on Google’s page."
                             : "Gmail, with an app password from your Google Account.",
                         isWorking: signingIn == .google
                     ) {
-                        if OAuthProvider.googleSignInForNew { signIn(.google) } else { gmail() }
+                        // Through HiTechCloud ID the sign-in is HiTechCloud's, not under Google's cap.
+                        if OAuthProvider.googleSignInForNew || googleViaID { signIn(.google) } else { gmail() }
                     } logo: {
                         Image(.logoGoogle).resizable().frame(width: 22, height: 22)
                     }
                     .arrival(arrived, order: 2, reduceMotion: reduceMotion)
                     ProviderCard(
-                        title: "Microsoft",
-                        detail: "Outlook.com, Hotmail and Microsoft 365. You sign in on Microsoft’s page.",
+                        title: microsoftViaID ? "Outlook qua HiTechCloud ID" : "Microsoft",
+                        detail: microsoftViaID
+                            ? "Outlook.com, Hotmail and Microsoft 365. Sign in with your HiTechCloud ID, then allow access on Microsoft’s page."
+                            : "Outlook.com, Hotmail and Microsoft 365. You sign in on Microsoft’s page.",
                         isWorking: signingIn == .microsoft
                     ) { signIn(.microsoft) } logo: {
                         MicrosoftLogo()

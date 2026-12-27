@@ -175,7 +175,12 @@ struct WelcomeView: View {
             ProviderButton(title: "Continue with Google") {
                 // While Google reviews HiTechCloud Mail, a new Gmail account comes in with an app
                 // password (`OAuthProvider.googleSignInForNew`).
-                if OAuthProvider.googleSignInForNew { signIn(.google) } else { app.addingAccount = .gmail }
+                // Through HiTechCloud ID the sign-in is HiTechCloud's, not under Google's cap.
+                if OAuthProvider.googleSignInForNew || OAuthConfig.bundled.viaHitechCloudID(.google) {
+                    signIn(.google)
+                } else {
+                    app.addingAccount = .gmail
+                }
             } logo: {
                 Image(.logoGoogle).resizable().frame(width: 20, height: 20)
             }
