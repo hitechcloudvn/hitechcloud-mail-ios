@@ -26,6 +26,12 @@ nonisolated struct OAuthConfig: Sendable, Equatable {
     let bundleID: String
 
     private static let googleSuffix = ".apps.googleusercontent.com"
+    /// The engine's client id for signing in through HiTechCloud ID: a build with no client
+    /// of Google's or Microsoft's (the release builds) signs in there, and HiTechCloud's
+    /// identity service hands the engine short-lived tokens (core's `hitechcloud_id`).
+    static let hitechCloudID = "hitechcloud-mail"
+    /// HiTechCloud ID's redirect for this app, registered at IAM.
+    static let hitechCloudIDScheme = "vn.hitechcloud.mail"
 
     /// Keeps only ids of the right shape, so a typo turns sign-in off instead of stopping
     /// the engine (it refuses a Microsoft id that is not a GUID).
@@ -33,13 +39,14 @@ nonisolated struct OAuthConfig: Sendable, Equatable {
         let google = googleClientID?.trimmingCharacters(in: .whitespaces) ?? ""
         let prefix = google.hasSuffix(Self.googleSuffix) ? String(google.dropLast(Self.googleSuffix.count)) : ""
         let validPrefix = !prefix.isEmpty && prefix.allSatisfy { $0.isLetter || $0.isNumber || $0 == "-" }
-        self.googleClientID = validPrefix ? google : nil
+        self.googleClientID = validPrefix || google == Self.hitechCloudID ? google : nil
         let microsoft = microsoftClientID?.trimmingCharacters(in: .whitespaces) ?? ""
-        self.microsoftClientID = UUID(uuidString: microsoft) != nil ? microsoft : nil
+        self.microsoftClientID = UUID(uuidString: microsoft) != nil || microsoft == Self.hitechCloudID ? microsoft : nil
         self.bundleID = bundleID
     }
 
-    /// From Info.plist (`HiTechCloudMailGoogleClientID`, `HiTechCloudMailMicrosoftClientID`).
+    /// From Info.plist (`HiTechCloudMailGoogleClientID`, `HiTechCloudMailMicrosoftClientID`);
+    /// one that is not there signs in through HiTechCloud ID.
     static var bundled: OAuthConfig {
         func value(_ key: String) -> String? {
             guard let value = Bundle.main.object(forInfoDictionaryKey: key) as? String,
@@ -47,8 +54,8 @@ nonisolated struct OAuthConfig: Sendable, Equatable {
             return value
         }
         return OAuthConfig(
-            googleClientID: value("HiTechCloudMailGoogleClientID"),
-            microsoftClientID: value("HiTechCloudMailMicrosoftClientID"),
+            googleClientID: value("HiTechCloudMailGoogleClientID") ?? hitechCloudID,
+            microsoftClientID: value("HiTechCloudMailMicrosoftClientID") ?? hitechCloudID,
             bundleID: Bundle.main.bundleIdentifier ?? "vn.hitechcloud.mail"
         )
     }
@@ -64,6 +71,9 @@ nonisolated struct OAuthConfig: Sendable, Equatable {
     /// Where the provider's page sends the browser back: a custom scheme the sign-in
     /// session catches. Nil when the provider is not set up in this build.
     func redirect(for provider: OAuthProvider) -> OAuthRedirect? {
+        if viaHitechCloudID(provider) {
+            return OAuthRedirect(scheme: Self.hitechCloudIDScheme, uri: "\(Self.hitechCloudIDScheme):/oauth")
+        }
         switch provider {
         case .google:
             guard let id = googleClientID else { return nil }
@@ -74,6 +84,16 @@ nonisolated struct OAuthConfig: Sendable, Equatable {
             guard microsoftClientID != nil else { return nil }
             let scheme = "msauth.\(bundleID)"
             return OAuthRedirect(scheme: scheme, uri: "\(scheme)://auth")
+        }
+    }
+}
+
+nonisolated extension OAuthConfig {
+    /// Whether `provider` signs in through HiTechCloud ID rather than a client of its own.
+    func viaHitechCloudID(_ provider: OAuthProvider) -> Bool {
+        switch provider {
+        case .google: googleClientID == Self.hitechCloudID
+        case .microsoft: microsoftClientID == Self.hitechCloudID
         }
     }
 }

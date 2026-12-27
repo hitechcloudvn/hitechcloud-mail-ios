@@ -88,6 +88,16 @@ struct OAuthConfigTests {
         #expect(config.redirect(for: .google) == nil)
     }
 
+    @Test func signsInThroughHiTechCloudIDWithItsClientID() {
+        let config = OAuthConfig(googleClientID: "hitechcloud-mail", microsoftClientID: "hitechcloud-mail", bundleID: "vn.hitechcloud.mail")
+        for provider in [OAuthProvider.google, .microsoft] {
+            #expect(config.viaHitechCloudID(provider))
+            #expect(config.redirect(for: provider) == OAuthRedirect(scheme: "vn.hitechcloud.mail", uri: "vn.hitechcloud.mail:/oauth"))
+        }
+        #expect(config.engineConfig.googleClientId == "hitechcloud-mail")
+        #expect(config.engineConfig.microsoftClientId == "hitechcloud-mail")
+    }
+
     @Test func leavesMicrosoftOffForAnIdThatIsNotAGUID() {
         let config = OAuthConfig(googleClientID: nil, microsoftClientID: "not-a-guid", bundleID: "vn.hitechcloud.mail")
         #expect(config.redirect(for: .microsoft) == nil)
