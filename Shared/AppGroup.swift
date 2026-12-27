@@ -7,7 +7,7 @@ import Foundation
 /// (encrypted, its key in the shared Keychain), which the extension reads for a push's
 /// notification (`PushPictures`).
 nonisolated enum AppGroup {
-    static let id = "group.com.riangle.nimbra"
+    static let id = "group.vn.hitechcloud.mail"
 
     /// The group's defaults; the process's own when the group is not there (a build
     /// without the entitlement), so nothing crashes.
@@ -23,6 +23,6 @@ nonisolated enum AppGroup {
     /// Where the engine keeps the stores no account owns (senders' pictures, brand logos):
     /// the app makes it (`EngineFolders.prepareShared`), the extension only reads it.
     static var engineFolder: URL? {
-        container?.appending(path: "Nimbra", directoryHint: .isDirectory)
+        container?.appending(path: "HiTechCloud Mail", directoryHint: .isDirectory)
     }
 }

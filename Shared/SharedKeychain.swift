@@ -2,13 +2,13 @@ import Foundation
 import Security
 
 /// The Keychain the app and its Notification Service Extension share: the app's own access
-/// group, `$(AppIdentifierPrefix)com.riangle.nimbra` (both targets' `keychain-access-groups`
-/// entitlement, read from Info.plist's `NimbraKeychainGroup`). The app's items were always
+/// group, `$(AppIdentifierPrefix)vn.hitechcloud.mail` (both targets' `keychain-access-groups`
+/// entitlement, read from Info.plist's `HiTechCloudMailKeychainGroup`). The app's items were always
 /// there, so none moves.
 nonisolated enum SharedKeychain {
     /// Nil in a build without the key (its default group is then the app's own).
     static let accessGroup: String? = {
-        guard let group = Bundle.main.object(forInfoDictionaryKey: "NimbraKeychainGroup") as? String,
+        guard let group = Bundle.main.object(forInfoDictionaryKey: "HiTechCloudMailKeychainGroup") as? String,
               !group.isEmpty, !group.contains("$(") else { return nil }
         return group
     }()
@@ -36,10 +36,10 @@ nonisolated protocol SharedSecrets: AnyObject, Sendable {
     func set(_ data: Data?, for name: String) -> Bool
 }
 
-/// `SharedSecrets` in the shared Keychain, under `com.riangle.nimbra.push`: readable after
+/// `SharedSecrets` in the shared Keychain, under `vn.hitechcloud.mail.push`: readable after
 /// the first unlock, on this device only.
 nonisolated final class KeychainItems: SharedSecrets {
-    static let service = "com.riangle.nimbra.push"
+    static let service = "vn.hitechcloud.mail.push"
 
     private let service: String
     private let accessGroup: String?

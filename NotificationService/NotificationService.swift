@@ -1,5 +1,5 @@
 import Foundation
-import NimbraCore
+import HiTechCloudMailCore
 import Synchronization
 import UserNotifications
 

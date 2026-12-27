@@ -17,7 +17,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/build/ota"
 SITE="$OUT/site"
-TEAM="62TSR9B3L6"
+TEAM="${HITECHCLOUD_MAIL_TEAM_ID:?Set HITECHCLOUD_MAIL_TEAM_ID to your Apple Developer Team ID}"
 HTTPS_PORT=8446
 LOCAL_PORT=8796
 NOTE=""
@@ -77,9 +77,9 @@ if [[ -f "$ROOT/project.local.yml" ]]; then SPEC="project.local.yml"; fi
 
 # Anonymous usage counts' PostHog key, as the Mac's releases get it (docs/ota.md); without
 # it the build counts nothing.
-POSTHOG_KEY="${NIMBRA_POSTHOG_KEY:-}"
-if [[ -z "$POSTHOG_KEY" && -f "$HOME/.config/nimbra/build.env" ]]; then
-  POSTHOG_KEY="$(sed -n 's/^NIMBRA_POSTHOG_KEY=//p' "$HOME/.config/nimbra/build.env" | tail -n 1 | tr -d "\"' ")"
+POSTHOG_KEY="${HITECHCLOUD_MAIL_POSTHOG_KEY:-}"
+if [[ -z "$POSTHOG_KEY" && -f "$HOME/.config/hitechcloud-mail/build.env" ]]; then
+  POSTHOG_KEY="$(sed -n 's/^HITECHCLOUD_MAIL_POSTHOG_KEY=//p' "$HOME/.config/hitechcloud-mail/build.env" | tail -n 1 | tr -d "\"' ")"
 fi
 
 # The OAuth client ids (Config/OAuth.xcconfig) are gitignored, so a worktree has none: take
@@ -99,17 +99,17 @@ fi
 
 if [[ $BUILD == 1 ]]; then
   step "Archiving ($SPEC)"
-  [[ -n "$POSTHOG_KEY" ]] || echo "No NIMBRA_POSTHOG_KEY: this build counts no opens." >&2
+  [[ -n "$POSTHOG_KEY" ]] || echo "No HITECHCLOUD_MAIL_POSTHOG_KEY: this build counts no opens." >&2
   (cd "$ROOT" && xcodegen --spec "$SPEC" --quiet)
-  rm -rf "$OUT/Nimbra.xcarchive" "$OUT/export"
+  rm -rf "$OUT/HiTechCloudMail.xcarchive" "$OUT/export"
   mkdir -p "$OUT"
-  xcodebuild -project "$ROOT/Nimbra.xcodeproj" -scheme Nimbra -configuration Release \
-    -destination 'generic/platform=iOS' -archivePath "$OUT/Nimbra.xcarchive" \
-    -allowProvisioningUpdates -quiet archive NIMBRA_POSTHOG_KEY="$POSTHOG_KEY"
+  xcodebuild -project "$ROOT/HiTechCloudMail.xcodeproj" -scheme HiTechCloudMail -configuration Release \
+    -destination 'generic/platform=iOS' -archivePath "$OUT/HiTechCloudMail.xcarchive" \
+    -allowProvisioningUpdates -quiet archive HITECHCLOUD_MAIL_POSTHOG_KEY="$POSTHOG_KEY"
 
   # Never serve a build without the client ids: installing it signs every account out.
-  for key in NimbraGoogleClientID NimbraMicrosoftClientID; do
-    value="$(/usr/libexec/PlistBuddy -c "Print :$key" "$OUT/Nimbra.xcarchive/Products/Applications/Nimbra.app/Info.plist" 2>/dev/null || true)"
+  for key in HiTechCloudMailGoogleClientID HiTechCloudMailMicrosoftClientID; do
+    value="$(/usr/libexec/PlistBuddy -c "Print :$key" "$OUT/HiTechCloudMail.xcarchive/Products/Applications/HiTechCloudMail.app/Info.plist" 2>/dev/null || true)"
     if [[ -z "$value" || "$value" == '$('* ]]; then
       echo "The build has no $key (Config/OAuth.xcconfig): not serving it." >&2
       exit 1
@@ -133,7 +133,7 @@ if [[ $BUILD == 1 ]]; then
 	<key>manifest</key>
 	<dict>
 		<key>appURL</key>
-		<string>$BASE/Nimbra.ipa</string>
+		<string>$BASE/HiTechCloudMail.ipa</string>
 		<key>displayImageURL</key>
 		<string>$BASE/icon57.png</string>
 		<key>fullSizeImageURL</key>
@@ -142,16 +142,16 @@ if [[ $BUILD == 1 ]]; then
 </dict>
 </plist>
 EOF
-  xcodebuild -exportArchive -archivePath "$OUT/Nimbra.xcarchive" -exportOptionsPlist "$OUT/ExportOptions.plist" \
+  xcodebuild -exportArchive -archivePath "$OUT/HiTechCloudMail.xcarchive" -exportOptionsPlist "$OUT/ExportOptions.plist" \
     -exportPath "$OUT/export" -allowProvisioningUpdates -quiet
 fi
 
-APP="$OUT/Nimbra.xcarchive/Products/Applications/Nimbra.app"
-if [[ ! -f "$OUT/export/Nimbra.ipa" ]]; then
+APP="$OUT/HiTechCloudMail.xcarchive/Products/Applications/HiTechCloudMail.app"
+if [[ ! -f "$OUT/export/HiTechCloudMail.ipa" ]]; then
   echo "No IPA in $OUT/export: run without --no-build." >&2
   exit 1
 fi
-if ! grep -q "$BASE/Nimbra.ipa" "$OUT/export/manifest.plist"; then  # allow-legacy-search
+if ! grep -q "$BASE/HiTechCloudMail.ipa" "$OUT/export/manifest.plist"; then  # allow-legacy-search
   echo "The IPA built last time points at another address: run without --no-build." >&2
   exit 1
 fi
@@ -167,11 +167,11 @@ fi
 BRANCH="$(git -C "$ROOT" branch --show-current)"
 SHA="$(git -C "$ROOT" rev-parse --short HEAD)"
 if [[ -z "$NOTE" ]]; then
-  NOTE="Development build $VERSION ($BUILD_NUMBER) from $BRANCH at $SHA, on nimbra-core $CORE."
+  NOTE="Development build $VERSION ($BUILD_NUMBER) from $BRANCH at $SHA, on hitechcloud-mail-core $CORE."
 fi
 rm -rf "$SITE"
 mkdir -p "$SITE"
-cp "$OUT/export/Nimbra.ipa" "$OUT/export/manifest.plist" "$SITE/"
+cp "$OUT/export/HiTechCloudMail.ipa" "$OUT/export/manifest.plist" "$SITE/"
 ICON="$(ls "$APP"/AppIcon60x60@2x.png 2>/dev/null | head -n 1)"
 sips -s format png -z 512 512 "$ICON" --out "$SITE/icon512.png" >/dev/null
 sips -s format png -z 57 57 "$ICON" --out "$SITE/icon57.png" >/dev/null
@@ -190,7 +190,7 @@ sleep 1
 tailscale serve --bg --https="$HTTPS_PORT" "http://127.0.0.1:$LOCAL_PORT" >/dev/null
 
 # Checked through the tailnet address, as the iPhone reaches it.
-for path in "" manifest.plist Nimbra.ipa icon.png; do
+for path in "" manifest.plist HiTechCloudMail.ipa icon.png; do
   code="$(curl -s -o /dev/null -w '%{http_code}' "$BASE/$path")"
   if [[ "$code" != "200" ]]; then
     echo "$BASE/$path answered $code." >&2
