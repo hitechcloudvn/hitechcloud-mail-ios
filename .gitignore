@@ -28,3 +28,6 @@ CLAUDE.md
 
 # Local engine override (scripts/local-core.sh on)
 project.local.yml
+
+# The rebrand tool's Python cache
+__pycache__/

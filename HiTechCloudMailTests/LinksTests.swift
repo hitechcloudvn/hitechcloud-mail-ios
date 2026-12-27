@@ -90,10 +90,10 @@ struct LinksTests {
     }
 
     @Test func onlyHiTechCloudMailsOwnSchemeIsItsLink() throws {
-        for own in ["hitechcloud-mail://message/a", "HITECHCLOUD_MAIL:anything"] {
+        for own in ["hitechcloud-mail://message/a", "HITECHCLOUD-MAIL:anything"] {
             #expect(AppModel.isMessageLink(try #require(URL(string: own))), "\(own)")
         }
-        for other in ["https://hitechcloud.vn", "hitechcloudmail", "hitechcloud-mail-sig:a", "hitechcloud-mail-image:https://x", "mailto:hitechcloudmail:a"] {
+        for other in ["https://hitechcloud.vn", "hitechcloudmail", "hitechcloud-mail-sig:a", "hitechcloud-mail-image:https://x", "mailto:hitechcloud-mail:a"] {
             #expect(!AppModel.isMessageLink(try #require(URL(string: other))), "\(other)")
         }
     }

@@ -42,7 +42,7 @@
 		</dict>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>vn.hitechcloud.hitechcloud.vnssage</string>
+			<string>vn.hitechcloud.mail.message</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>hitechcloud-mail</string>

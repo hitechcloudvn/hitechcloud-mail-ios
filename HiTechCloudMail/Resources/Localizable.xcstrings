@@ -20342,7 +20342,7 @@
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rreth HiTechCloudMail-s"
+            "value" : "Rreth HiTechCloud Mail-s"
           }
         },
         "sv" : {
@@ -48656,13 +48656,13 @@
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kopiér HiTechCloudMail-link"
+            "value" : "Kopiér HiTechCloud Mail-link"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "HiTechCloudMail-Link kopieren"
+            "value" : "HiTechCloud Mail-Link kopieren"
           }
         },
         "el" : {
@@ -48680,7 +48680,7 @@
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kopioi HiTechCloudMail-linkki"
+            "value" : "Kopioi HiTechCloud Mail-linkki"
           }
         },
         "fr" : {
@@ -48692,7 +48692,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "HiTechCloudMail-hivatkozás másolása"
+            "value" : "HiTechCloud Mail-hivatkozás másolása"
           }
         },
         "it" : {
@@ -48716,13 +48716,13 @@
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kopier HiTechCloudMail-lenke"
+            "value" : "Kopier HiTechCloud Mail-lenke"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kopieer HiTechCloudMail-link"
+            "value" : "Kopieer HiTechCloud Mail-link"
           }
         },
         "pl" : {
@@ -48764,7 +48764,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kopiera HiTechCloudMail-länk"
+            "value" : "Kopiera HiTechCloud Mail-länk"
           }
         },
         "tr" : {
@@ -123795,7 +123795,7 @@
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Google ende po e shqyrton HiTechCloudMail-n"
+            "value" : "Google ende po e shqyrton HiTechCloud Mail-n"
           }
         },
         "sv" : {
@@ -156006,13 +156006,13 @@
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "HiTechCloudMail-klokke (standard)"
+            "value" : "HiTechCloud Mail-klokke (standard)"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "HiTechCloudMail-Klang (Standard)"
+            "value" : "HiTechCloud Mail-Klang (Standard)"
           }
         },
         "el" : {
@@ -156066,13 +156066,13 @@
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "HiTechCloudMail-klokke (standard)"
+            "value" : "HiTechCloud Mail-klokke (standard)"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "HiTechCloudMail-klokje (standaard)"
+            "value" : "HiTechCloud Mail-klokje (standaard)"
           }
         },
         "pl" : {
@@ -156114,7 +156114,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "HiTechCloudMail-klang (standard)"
+            "value" : "HiTechCloud Mail-klang (standard)"
           }
         },
         "tr" : {
@@ -181604,7 +181604,7 @@
         "sq" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skriptet nuk ekzekutohen kurrë dhe lidhjet e uebit hapen jashtë HiTechCloudMail-s. Imazhet në distancë, që mund t’u tregojnë dërguesve se e hapët postën e tyre, janë zgjedhja juaj te Preferencat › Pamja."
+            "value" : "Skriptet nuk ekzekutohen kurrë dhe lidhjet e uebit hapen jashtë HiTechCloud Mail-s. Imazhet në distancë, që mund t’u tregojnë dërguesve se e hapët postën e tyre, janë zgjedhja juaj te Preferencat › Pamja."
           }
         },
         "sv" : {
@@ -207486,7 +207486,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ez a fájl túl nagy ahhoz, hogy HiTechCloudMail-beállításmentés legyen."
+            "value" : "Ez a fájl túl nagy ahhoz, hogy HiTechCloud Mail-beállításmentés legyen."
           }
         },
         "it" : {
@@ -207510,7 +207510,7 @@
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Denne filen er for stor til å være en sikkerhetskopi av HiTechCloudMail-innstillinger."
+            "value" : "Denne filen er for stor til å være en sikkerhetskopi av HiTechCloud Mail-innstillinger."
           }
         },
         "nl" : {

@@ -185,7 +185,7 @@ struct SettingsTests {
         let html = #"<div>Ana <b>Lima</b></div><div><br></div><div><a href="https://hitechcloud.vn">hitechcloud.vn</a> &amp; <i>more</i> <u>here</u></div>"#
         let parsed = SignatureHTML.text(from: html, font: font)
         #expect(parsed.isComplete)
-        #expect(String(parsed.text.characters) == "Ana Lima\n\nhitechcloudmail.me & more here")
+        #expect(String(parsed.text.characters) == "Ana Lima\n\nhitechcloud.vn & more here")
 
         let back = SignatureHTML.html(from: parsed.text, context: EnvironmentValues().fontResolutionContext)
         #expect(back == html)
