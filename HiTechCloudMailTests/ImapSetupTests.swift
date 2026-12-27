@@ -95,7 +95,7 @@ struct ImapSetupTests {
         #expect(setup.step == .form)
         #expect(setup.notice == .refused(PasswordRefusal(
             String(localized: "Use an app password from your Google Account, not your Google password."),
-            help: URL(string: "https://support.hitechcloud.vn")
+            help: URL(string: "https://support.hitechcloud.vn/#gmail")
         )))
 
         // As Google shows it: the engine takes the spaces out, not the app.
@@ -138,7 +138,7 @@ struct ImapSetupTests {
     func anAppPasswordSaysHowPerProvider(provider: AppPasswordProvider, message: String, section: String) {
         let refusal = PasswordRefusal(.needsAppPassword(accountID: nil, provider: provider))
         #expect(refusal.message == String(localized: String.LocalizationValue(message)))
-        #expect(refusal.help == URL(string: "https://support.hitechcloud.vn\(section)"))
+        #expect(refusal.help == URL(string: "https://support.hitechcloud.vn/#\(section)"))
         #expect(refusal.appPasswordLink?.url == refusal.help)
     }
 
@@ -166,7 +166,7 @@ struct ImapSetupTests {
         #expect(!setup.isDone)
         #expect(setup.notice == .refused(PasswordRefusal(
             String(localized: "Yahoo takes only an app password here, not your Yahoo password. Make one in Yahoo’s Account security settings and paste it in."),
-            help: URL(string: "https://support.hitechcloud.vn")
+            help: URL(string: "https://support.hitechcloud.vn/#yahoo")
         )))
     }
 }

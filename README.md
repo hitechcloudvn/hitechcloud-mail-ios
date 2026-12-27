@@ -36,7 +36,6 @@
 > **HiTechCloud Mail for iOS** is a modified version of an open-source mail app, rebranded by [HiTechCloud](https://hitechcloud.vn) and distributed under the same license (GPL-3.0-or-later). The original project, its authors and the upstream commit are named in [NOTICE](NOTICE); the changes are in [CHANGES-HITECHCLOUD.md](CHANGES-HITECHCLOUD.md).
 
 
-
 ## Features
 
 HiTechCloud Mail for iOS is early, and every feature below runs on the same mail engine as the Mac app.

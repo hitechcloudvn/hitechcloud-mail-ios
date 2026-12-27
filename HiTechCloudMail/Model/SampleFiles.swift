@@ -43,7 +43,7 @@ nonisolated enum SampleFiles {
         }
         let lines = [
             "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//HiTechCloudMail//Sample//EN", "METHOD:REQUEST",
-            "BEGIN:VEVENT", "UID:offsite-dinner@hitechcloud-mail.sample", "DTSTAMP:\(stamp(date))",
+            "BEGIN:VEVENT", "UID:offsite-dinner@hitechcloudmail.sample", "DTSTAMP:\(stamp(date))",
             "DTSTART:\(stamp(start))", "DTEND:\(stamp(end))", "SUMMARY:\(title)",
             "LOCATION:Alfama, Lisbon", "DESCRIPTION:Dinner at eight for the whole team.",
             "ORGANIZER;CN=Ana Petrović:mailto:ana@northwind.studio",

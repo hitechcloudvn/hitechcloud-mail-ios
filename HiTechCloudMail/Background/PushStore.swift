@@ -7,7 +7,7 @@ import Synchronization
 /// Info.plist's `HiTechCloudMailGmailTopic` (`Config/Push.xcconfig`, not a secret). Without a topic
 /// Gmail accounts are not pushed and stay on the background refresh.
 nonisolated enum PushConfig {
-    static let serverURL = "https://push.mail.hitechcloud.vn"
+    static let serverURL = "https://push-mail.hitechcloud.vn"
     /// Gmail tells every inbox change (reads and archives too): until Apple grants the
     /// notification filtering entitlement, a Gmail push only wakes the app to check.
     static let gmailMode: GmailPushMode = .background

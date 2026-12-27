@@ -217,10 +217,33 @@ def ios(root: Path):
              optional=True)
     # Upstream's push server repository has no HiTechCloud counterpart yet.
     edit(root, "docs/development.md",
-         "(`https://push.mail.hitechcloud.vn`, the [push](https://github.com/hitechcloudvn/push) repo;",
-         "(`https://push.mail.hitechcloud.vn`, a placeholder: no push server runs there yet, so push "
+         "(`https://push-mail.hitechcloud.vn`, the [push](https://github.com/hitechcloudvn/push) repo;",
+         "(`https://push-mail.hitechcloud.vn`, a placeholder: no push server runs there yet, so push "
          "is off until HiTechCloud deploys one;", optional=True)
     edit(root, ".github/CODEOWNERS", "* @luangjokaj", "* @thanhan92f1", optional=True)
+    # The core's Swift API spells is_hitechcloud_mail_link as UniFFI does.
+    edit(root, "HiTechCloudMail/Model/AppModel+Links.swift", "isHiTechCloudMailLink(",
+         "isHitechcloudMailLink(", optional=True)
+    # App password help: HiTechCloud's support site, keeping the provider's section.
+    edit(root, "HiTechCloudMail/Engine/AppPasswordProvider+Help.swift",
+         'URL(string: "https://support.hitechcloud.vn\\(section)")',
+         'URL(string: "https://support.hitechcloud.vn/#\\(section)")', optional=True)
+    for rel, sections in (("HiTechCloudMailTests/ImapSetupTests.swift", ("gmail", "yahoo")),
+                          ("HiTechCloudMailTests/SettingsTests.swift", ("yahoo",))):
+        path = root / rel
+        if not path.exists():
+            continue
+        text = path.read_text(encoding="utf-8")
+        out = text.replace('URL(string: "https://support.hitechcloud.vn\\(section)")',
+                           'URL(string: "https://support.hitechcloud.vn/#\\(section)")')
+        for s in sections:
+            out = out.replace('URL(string: "https://support.hitechcloud.vn")',
+                              f'URL(string: "https://support.hitechcloud.vn/#{s}")', 1)
+        if out != text:
+            path.write_text(out, encoding="utf-8")
+    # A sample address once at upstream's company domain: example.com now.
+    edit(root, "HiTechCloudMailTests/ModelTests.swift", '#expect(account.name == "hitechcloud.vn")',
+         '#expect(account.name == "example.com")', optional=True)
     # Folder names that the display rule turned into prose.
     for path in root.rglob("*"):
         if ".git" in path.parts or "tools" in path.parts or not path.is_file():

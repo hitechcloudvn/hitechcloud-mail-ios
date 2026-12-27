@@ -18,7 +18,7 @@ struct ModelTests {
 
     @Test func accountsAreNamedAfterTheirAddress() {
         let account = Account(id: "a", email: "luan.gjokaj@example.com", kind: .imap)
-        #expect(account.name == "hitechcloud.vn")
+        #expect(account.name == "example.com")
         #expect(account.person.name == "Luan Gjokaj")
         #expect(account.person.initials == "LG")
     }

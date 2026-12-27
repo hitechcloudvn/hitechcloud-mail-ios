@@ -25,7 +25,7 @@ nonisolated enum MailNavigation: Equatable {
     }
 
     /// The links a person may tap in mail: to the web, to mail, or to another email of theirs
-    /// (`hitechcloudmail:`), which never leaves the app.
+    /// (`hitechcloud-mail:`), which never leaves the app.
     static func isFollowed(_ url: URL) -> Bool {
         leavesApp(url) || AppModel.isMessageLink(url)
     }

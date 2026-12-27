@@ -75,7 +75,7 @@ TERMS = "https://hitechcloud.vn/tos/"
 RELEASES = f"https://github.com/{ORG}/{REPOS['desktop']}/releases"
 # No push server is run for HiTechCloud Mail yet: this host does not resolve, so push
 # stays off until one is deployed there (see CHANGES-HITECHCLOUD.md).
-PUSH_HOST = "push.mail.hitechcloud.vn"
+PUSH_HOST = "push-mail.hitechcloud.vn"
 BUNDLE = "vn.hitechcloud.mail"
 
 # --------------------------------------------------------------------------------------
@@ -110,14 +110,15 @@ URL_RULES = [
     (r"https?://nimbra\.me/help\b[\w/.#?=-]*", SUPPORT),
     (r"https?://nimbra\.me/privacy\b/?", PRIVACY),
     (r"https?://nimbra\.me/terms\b/?", TERMS),
-    (r"https?://nimbra\.me\b(?:/[\w\-./#?=&%]*)?", HOME),
-    (r"\b(?:hello|info|support|security)@nimbra\.me\b", "support@hitechcloud.vn"),
-    (r"\b([\w.+-]+)@nimbra\.me\b", r"\1@example.com"),
-    (r"\bnimbra\.me/apt\b", "github.com/" + ORG + "/" + REPOS["desktop"] + "/releases"),
-    (r"\bnimbra\.me/downloads?\b", "github.com/" + ORG + "/" + REPOS["desktop"] + "/releases/latest"),
-    (r"\bnimbra\.me(?:/[\w\-./#?=&%]*)?", "hitechcloud.vn"),
-    (r"\b([\w.+-]+)@nimbra\.(invalid|sample|example|test)\b", r"\1@hitechcloud-mail.\2"),
-    (r"\b([\w.+-]+)@nimbra\b", r"\1@hitechcloud-mail"),
+    (r"https?://nimbra\.me(?![A-Za-z0-9_])/[\w\-./#?=&%]*", HOME + "/"),
+    (r"https?://nimbra\.me(?![A-Za-z0-9_])", HOME),
+    (r"\b(?:hello|info|support|security)@nimbra\.me(?![A-Za-z0-9_])", "support@hitechcloud.vn"),
+    (r"\b([\w.+-]+)@nimbra\.me(?![A-Za-z0-9_])", r"\1@example.com"),
+    (r"nimbra\.me/apt\b", "github.com/" + ORG + "/" + REPOS["desktop"] + "/releases"),
+    (r"nimbra\.me/downloads?\b", "github.com/" + ORG + "/" + REPOS["desktop"] + "/releases/latest"),
+    (r"nimbra\.me(?![A-Za-z0-9_])(?:/[\w\-./#?=&%]*)?", "hitechcloud.vn"),
+    (r"\b([\w.+-]+)@nimbra\.(invalid|sample|example|test)\b", r"\1@hitechcloudmail.\2"),
+    (r"\b([\w.+-]+)@nimbra\b", r"\1@hitechcloudmail"),
     # Package and bundle ids.
     (r"\bcom\.riangle\.nimbra\b", BUNDLE),
     (r"\bcom/riangle/nimbra\b", "vn/hitechcloud/mail"),
@@ -134,14 +135,24 @@ URL_RULES = [
 # Names in every kind of file, after URL_RULES. {D} is the display name or the identifier,
 # by context (see rewrite()); {L} is the lone lowercase name (FLAT).
 NAME_RULES = [
+    # Header names, matched without case: X-Nimbra-Device and x-nimbra-device alike.
+    (r"\b([Xx])-Nimbra-", r"\1-HiTechCloud-Mail-"),
+    (r"\b([Xx])-nimbra-", r"\1-hitechcloud-mail-"),
+    (r"\b([Xx])-NIMBRA-", r"\1-HITECHCLOUD-MAIL-"),
+    # The URL scheme, nimbra:message/... and NIMBRA:... as people type it.
+    (r"Nimbra:(?=//)", "HiTechCloud-Mail:"),
+    (r"nimbra:(?![: ])", KEBAB + ":"),
+    (r"NIMBRA:(?![: ])", KEBAB.upper() + ":"),
     (r"Nimbra\.app\b", IDENT + ".app"),
+    # Compounds in translations (Nimbra-Link, Nimbra-Neuigkeiten) are read: {T}.
+    (r"Nimbra(?=-[A-Za-z]*[a-z][A-Za-z]*(?![A-Za-z0-9.]*\.[a-z]{2,4}\b))", "{T}"),
     (r"Nimbra(?=[-.][A-Za-z0-9])", IDENT),  # file names, Swift module paths
     (r"\bNIMBRA_", UPPER + "_"),
     (r"_NIMBRA\b", "_" + UPPER),
     (r"\bNIMBRA\b", UPPER),
     (r"NIMBRA", UPPER),
     (r"Nimbra(?=[A-Za-z0-9_])", IDENT),
-    (r"(?<=[A-Za-z0-9_])Nimbra", IDENT),
+    (r"(?<=[A-Za-z0-9_])(?<!\\[ntr0])Nimbra", IDENT),
     (r"Nimbra", "{D}"),
     (r"\bnimbra://", KEBAB + "://"),
     (r"\bnimbra::", SNAKE + "::"),
@@ -210,22 +221,30 @@ COMPILED_URL = [(re.compile(p), r) for p, r in URL_RULES]
 COMPILED_NAME = [(re.compile(p), r) for p, r in NAME_RULES]
 
 
-def rename_text(text: str, display: bool, lone: str) -> str:
+def rename_text(text: str, display: bool, lone: str, translation: bool = False) -> str:
     for pat, rep in COMPILED_URL:
         text = pat.sub(rep, text)
     d = DISPLAY if display else IDENT
+    t = DISPLAY if translation else IDENT
     for pat, rep in COMPILED_NAME:
         if "nimbr" not in text.lower():
             break
-        text = pat.sub(rep.replace("{D}", d).replace("{L}", lone), text)
+        text = pat.sub(rep.replace("{D}", d).replace("{L}", lone).replace("{T}", t), text)
     return text
+
+
+def is_translation(path: Path) -> bool:
+    """Strings people read in their language: Fluent, Android strings, Apple strings."""
+    if path.suffix in {".ftl", ".xcstrings", ".strings", ".stringsdict"}:
+        return True
+    return path.suffix == ".xml" and path.parent.name.startswith("values")
 
 
 # --------------------------------------------------------------------------------------
 # Segmenting code into code, strings and comments, so a display name only lands where
 # people read it and code keeps valid identifiers.
 
-def segments_c(text: str):
+def segments_c(text: str, multiline: bool = False):
     """Yields (kind, chunk) with kind 'code', 'str' or 'comment' for C-like sources."""
     i, n, start = 0, len(text), 0
     out = []
@@ -245,6 +264,9 @@ def segments_c(text: str):
             out.append(("comment", text[i:j]))
             i = start = j
             continue
+        if c == '"' and i > 0 and text[i - 1] == "'" and text.startswith("'", i + 1):
+            i += 1  # the character literal '"'
+            continue
         if c == '"':
             out.append(("code", text[start:i]))
             if text.startswith('"""', i):
@@ -263,7 +285,8 @@ def segments_c(text: str):
                     j = n if j < 0 else j + len(end)
                 else:
                     j = i + 1
-                    while j < n and text[j] != '"' and text[j] != "\n":
+                    # Rust strings may span lines; Kotlin, Swift and C strings may not.
+                    while j < n and text[j] != '"' and (multiline or text[j] != "\n"):
                         j += 2 if text[j] == "\\" else 1
                     j = min(j + 1, n)
             out.append(("str", text[i:j]))
@@ -320,7 +343,7 @@ def rewrite_all(text: str, kind: str, path: Path) -> str:
         return text
     if kind == "c":
         parts = []
-        for k, chunk in segments_c(text):
+        for k, chunk in segments_c(text, multiline=path.suffix == ".rs"):
             parts.append(rename_text(chunk, display=(k != "code"), lone=FLAT))
         return "".join(parts)
     if kind == "hash":
@@ -333,7 +356,7 @@ def rewrite_all(text: str, kind: str, path: Path) -> str:
         return rename_text(text, display=False, lone=FLAT)
     # Text and markup. The lone lowercase name stays one identifier-safe word everywhere,
     # so that keys written in one language and read in another still match.
-    return rename_text(text, display=True, lone=FLAT)
+    return rename_text(text, display=True, lone=FLAT, translation=is_translation(path))
 
 
 # --------------------------------------------------------------------------------------
