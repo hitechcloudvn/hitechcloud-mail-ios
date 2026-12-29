@@ -121,11 +121,12 @@ struct TemplateInsertionTests {
                 isReady = true
             }
             if let waiting { editor.insertTemplate(waiting) }
-            try await wait { isReady }
+            // The first page starts WebKit's own process, which has taken 13 seconds on a busy CI Mac.
+            try await wait(upTo: 60) { isReady }
         }
 
-        func wait(_ done: () -> Bool) async throws {
-            for _ in 0..<200 where !done() { try await Task.sleep(for: .milliseconds(50)) }
+        func wait(upTo seconds: Int = 10, _ done: () -> Bool) async throws {
+            for _ in 0..<(seconds * 20) where !done() { try await Task.sleep(for: .milliseconds(50)) }
             #expect(done())
         }
 

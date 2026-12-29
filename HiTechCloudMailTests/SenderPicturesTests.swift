@@ -49,6 +49,34 @@ struct SenderPicturesTests {
         #expect(Set(asked) == ["new@example.com", "nobody@example.com"])
     }
 
+    @Test func aBrandIsVerifiedOnlyOnMailThatPassedAndOnlyWhileItsLogoShows() async {
+        let mark = VerifiedMark(organisation: "Shop Inc.", domain: "shop.com", issuer: "DigiCert", expiresMs: 4_000_000_000_000)
+        let logo = SenderPicture(bytes: Self.png, kind: .png, source: .business, mark: mark)
+        let engine = FakeEngine(accounts: [Fixture.gmail])
+        engine.state.withLock { state in
+            state.keptPictures["kept@shop.com"] = logo
+            state.pictures["new@shop.com"] = logo
+            state.pictures["plain@shop.com"] = Self.picture(.business)
+        }
+        let app = await app(engine)
+        let kept = show(Self.key("kept@shop.com", .pass), in: app)
+        let new = show(Self.key("new@shop.com", .pass), in: app)
+        let plain = show(Self.key("plain@shop.com", .pass), in: app)
+        let unchecked = show(Self.key("new@shop.com"), in: app)
+        await app.pictures.settled()
+
+        #expect(kept.mark == mark)
+        #expect(new.mark == mark)
+        for slot in [plain, unchecked] {
+            #expect(slot.image != nil)
+            #expect(slot.mark == nil)
+        }
+        // Logos turned off: its picture goes, and the mark with it.
+        app.pictures.sourcesChanged([AvatarSource(id: .business, enabled: false)])
+        #expect(kept.image == nil)
+        #expect(kept.mark == nil)
+    }
+
     @Test(.timeLimit(.minutes(1)))
     func atMostFourAreAskedAtOnceAndAvatarsThatWentAwayAreNot() async {
         let engine = FakeEngine(accounts: [Fixture.gmail])

@@ -16,7 +16,7 @@ options:
 packages:
   HiTechCloudMailCore:
     url: https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core
-    exactVersion: 0.1.132-hitechcloud.2
+    exactVersion: 0.1.140-hitechcloud.1
 # The OAuth client ids (Config/OAuth.xcconfig, gitignored) through Config/Shared.xcconfig.
 configFiles:
   Debug: Config/Shared.xcconfig

@@ -11,8 +11,11 @@ struct SenderAvatar: View {
     /// user's picture with no check.
     var ownCopy = false
     var size: CGFloat = 40
+    /// The slot it draws from, given by whoever shows more of what was found (whose brand it
+    /// is).
+    var slot: SenderPictureSlot?
     /// Its own slot, so another sender's picture arriving does not redraw it.
-    @State private var picture = SenderPictureSlot()
+    @State private var ownSlot = SenderPictureSlot()
     @State private var isOnScreen = false
     @Environment(AppModel.self) private var app
     @Environment(\.displayScale) private var displayScale
@@ -34,11 +37,14 @@ struct SenderAvatar: View {
             }
     }
 
+    private var picture: SenderPictureSlot { slot ?? ownSlot }
+
     private func show(_ key: SenderPictureKey?) {
         if let key {
             app.pictures.show(key, in: picture)
         } else {
             picture.image = nil
+            picture.mark = nil
         }
     }
 

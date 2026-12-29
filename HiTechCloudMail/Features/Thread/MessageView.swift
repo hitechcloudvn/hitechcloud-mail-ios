@@ -30,6 +30,8 @@ struct MessageView: View {
     @Environment(AppModel.self) private var app
     /// Debug builds show the details at launch, for screenshots: `-ThreadState details`.
     @State private var showsDetails = DemoLaunch.string("ThreadState") == "details"
+    /// The sender's picture, and whose brand it was verified to be.
+    @State private var picture = SenderPictureSlot()
     /// It has been open: its body stays laid out, folded or not.
     @State private var wasOpen = false
     // MARK: Signing and encrypting
@@ -100,7 +102,7 @@ struct MessageView: View {
     /// from none to its own and clipped, so the text under it slides down with it rather
     /// than the card sliding over the header.
     private var details: some View {
-        MessageDetails(message: message, thread: thread, showsPicture: showsPicture)
+        MessageDetails(message: message, thread: thread, showsPicture: showsPicture, mark: picture.mark)
             .padding(.bottom, 14)
             // Its own height always, the frame cutting it short.
             .fixedSize(horizontal: false, vertical: true)
@@ -213,7 +215,7 @@ struct MessageView: View {
     /// beside them. Its time and the fold arrow at the end.
     private var header: some View {
         HStack(spacing: 10) {
-            SenderAvatar(person: message.from, authenticity: message.authenticity, ownCopy: message.ownCopy, size: 36)
+            SenderAvatar(person: message.from, authenticity: message.authenticity, ownCopy: message.ownCopy, size: 36, slot: picture)
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 8) {
                     // One font, scaled to the line's size when folded: a change of font
@@ -223,7 +225,8 @@ struct MessageView: View {
                         .foregroundStyle(isOpen ? Color.textPrimary : Color.textSecondary)
                         .scaleEffect(isOpen ? 1 : Self.lineScale, anchor: .leading)
                         .layoutPriority(1)
-                    // The name yields its room to it.
+                    // The name yields its room to them.
+                    if picture.mark != nil { VerifiedBadge().layoutPriority(2) }
                     if message.isDraft { DraftChip().layoutPriority(2) }
                     if !isOpen {
                         Text(verbatim: message.preview)
