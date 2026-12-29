@@ -11,11 +11,12 @@ import UIKit
 /// A missing picture is not asked for again for a day; a failure (offline, a server error)
 /// is asked for again the next time its avatar shows, or on `retry`.
 final class SenderPictures {
-    /// A picture ready to draw, and the source it came from: nil for the user's own
-    /// account picture (`ownPicture`).
+    /// A picture ready to draw, the source it came from (nil for the user's own account
+    /// picture, `ownPicture`), and whose it was verified to be, for a brand's logo.
     private nonisolated struct Found: Sendable {
         let image: UIImage
         let source: AvatarSourceId?
+        var mark: VerifiedMark?
     }
 
     private var host: EngineHost?
@@ -61,7 +62,7 @@ final class SenderPictures {
         var slots = shown[key] ?? []
         if !slots.contains(where: { $0 === slot }) { slots.append(slot) }
         shown[key] = slots
-        draw(found[key]?.image, in: slot)
+        draw(found[key], in: slot)
         guard needsLooking(key) else { return }
         toRead.insert(key)
         scheduleRead()
@@ -178,7 +179,7 @@ final class SenderPictures {
                     let chunk = Array(others[start..<min(start + limit, others.count)])
                     let pictures = engine.cachedSenderPictures(requests: chunk.map { keys[$0].request })
                     for (offset, index) in chunk.enumerated() where offset < pictures.count {
-                        answers[index] = SenderPictures.decoded(pictures[offset], pixels: keys[index].pixels)
+                        answers[index] = SenderPictures.decoded(pictures[offset], for: keys[index])
                     }
                 }
                 return answers
@@ -244,7 +245,7 @@ final class SenderPictures {
             let answer = try await host.call { engine -> Found? in
                 if let own = SenderPictures.own(engine, for: key) { return own }
                 return try engine.senderPicture(address: key.address, authenticity: key.authenticity, pixels: key.pixels)
-                    .flatMap { SenderPictures.decoded($0, pixels: key.pixels) }
+                    .flatMap { SenderPictures.decoded($0, for: key) }
             }
             result = .success(answer)
         } catch {
@@ -275,7 +276,7 @@ final class SenderPictures {
     private func keep(_ answer: Found, for key: SenderPictureKey) {
         found[key] = answer
         stale.remove(key)
-        for slot in shown[key] ?? [] { draw(answer.image, in: slot) }
+        for slot in shown[key] ?? [] { draw(answer, in: slot) }
     }
 
     private func forget(_ key: SenderPictureKey) {
@@ -285,8 +286,9 @@ final class SenderPictures {
     }
 
     /// Sets the slot's picture only when it is another one, so its avatar redraws only then.
-    private func draw(_ image: UIImage?, in slot: SenderPictureSlot) {
-        if slot.image !== image { slot.image = image }
+    private func draw(_ found: Found?, in slot: SenderPictureSlot) {
+        if slot.image !== found?.image { slot.image = found?.image }
+        if slot.mark != found?.mark { slot.mark = found?.mark }
     }
 
     private func trim() {
@@ -307,10 +309,12 @@ final class SenderPictures {
         return Found(image: image, source: nil)
     }
 
-    /// The picture as an image that fills `pixels` square (`AvatarImage`). Nil for bytes
-    /// that are not an image.
-    private nonisolated static func decoded(_ picture: SenderPicture?, pixels: UInt32) -> Found? {
-        guard let picture, let image = AvatarImage.decoded(picture.bytes, pixels: pixels) else { return nil }
-        return Found(image: image, source: picture.source)
+    /// The picture as an image that fills `key`'s size (`AvatarImage`). Nil for bytes that
+    /// are not an image. A brand is only ever said to be verified on received mail that
+    /// passed its check.
+    private nonisolated static func decoded(_ picture: SenderPicture?, for key: SenderPictureKey) -> Found? {
+        guard let picture, let image = AvatarImage.decoded(picture.bytes, pixels: key.pixels) else { return nil }
+        let mark = key.authenticity == .pass && !key.ownCopy ? picture.mark : nil
+        return Found(image: image, source: picture.source, mark: mark)
     }
 }

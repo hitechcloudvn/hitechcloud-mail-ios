@@ -14,6 +14,8 @@ struct MessageDetails: View {
     let thread: MailThread.ID
     /// The sender's avatar is their picture: there are no initials to colour.
     var showsPicture = false
+    /// Whose brand the sender was verified to be.
+    var mark: VerifiedMark?
     @Environment(AppModel.self) private var app
     @State private var isPickingColor = false
 
@@ -25,7 +27,10 @@ struct MessageDetails: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Self.fieldSpacing) {
-            row(Text("From")) { person(message.from, isSender: true) }
+            row(Text("From")) {
+                person(message.from, isSender: true)
+                if let mark { VerifiedDetail(mark: mark) }
+            }
             if !message.to.isEmpty {
                 row(Text("To")) { people(message.to) }
             }

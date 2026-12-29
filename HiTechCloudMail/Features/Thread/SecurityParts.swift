@@ -71,6 +71,40 @@ struct KeyNotice: View {
     }
 }
 
+/// After the name of a sender whose logo a certificate proves to be theirs: a filled badge,
+/// unlike a signature's seal.
+struct VerifiedBadge: View {
+    var body: some View {
+        Icon(.badgeCheckFill, size: 16)
+            .foregroundStyle(Color.accentSky)
+            .accessibilityElement()
+            .accessibilityLabel(Text("Verified sender"))
+    }
+}
+
+/// What the badge says, in the message's details: whose the logo is, and who checked it.
+struct VerifiedDetail: View {
+    let mark: VerifiedMark
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 6) {
+            Icon(.badgeCheckFill, size: 16)
+                .foregroundStyle(Color.accentSky)
+                .padding(.top, 2)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Verified sender")
+                    .hitechcloudmailText(.subheadMedium)
+                    .foregroundStyle(Color.textPrimary)
+                Text("\(mark.issuer) checked that \(mark.domain) and this logo belong to \(mark.organisation).")
+                    .hitechcloudmailText(.footnote)
+                    .foregroundStyle(Color.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
 /// Security (23 · Seal details): what a message's seal means, who signed it and with what: an
 /// OpenPGP key's fingerprint, to compare in Settings, or a certificate's subject, issuer and
 /// end.

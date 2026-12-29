@@ -44,6 +44,12 @@ Upstream base: nimbra-mail/ios at commit `184220a2415ebb8779e379125128e759f531a4
 8. Upstream's company name and sample addresses are replaced by example.com samples; sample
    people (including the upstream author's name in demo data) are kept as they were.
 
+## Unreleased
+
+1. **Verified brands.** A blue check beside a sender whose logo a Verified Mark Certificate
+   proves to be theirs, and whose it is in the message's details. It needs HiTechCloud's core
+   `0.1.140-hitechcloud.1`.
+
 ## Following upstream
 
 The rebrand is a script, so upstream changes can be merged and rebranded again:

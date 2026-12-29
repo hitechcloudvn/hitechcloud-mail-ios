@@ -1,3 +1,4 @@
+import HiTechCloudMailCore
 import Observation
 import UIKit
 
@@ -7,4 +8,6 @@ import UIKit
 final class SenderPictureSlot {
     /// The picture, decoded at its size; nil while there is none (the initials show).
     var image: UIImage?
+    /// Whose the brand logo in `image` was verified to be; nil for any other picture.
+    var mark: VerifiedMark?
 }

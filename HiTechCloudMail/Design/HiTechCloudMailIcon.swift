@@ -7,6 +7,7 @@ nonisolated enum HiTechCloudMailIcon: String {
     case alert
     case archive
     case back
+    case badgeCheckFill = "badge-check-fill"
     case ban
     case bell
     case bellOff = "bell-off"
