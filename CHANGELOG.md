@@ -4,6 +4,12 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+## [1.0.0-hitechcloud.5] - 2026-12-30
+
+### Fixed
+- **Adding Gmail or Outlook reads in your language.** What it says under each of them on Add another inbox was in English in every language.
+- **A certificate's holder has its own name.** Settings › an account › Security called whose S/MIME certificate it is by the word for an email's subject in other languages.
+
 ## [1.0.0-hitechcloud.4] - 2026-12-30
 
 ### New
