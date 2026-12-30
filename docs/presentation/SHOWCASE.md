@@ -8,6 +8,8 @@ SwiftUI mail app for iOS 26, with your mail and sign-ins kept on the device.
 
 Download: [PowerPoint](hitechcloud-mail-ios-en.pptx) · [PDF](hitechcloud-mail-ios-en.pdf)
 
+In Vietnamese: [all guides](../vi/README.md) · [108-slide deck](hitechcloud-mail-ios-day-du-vi.pdf) · [catalog](hitechcloud-mail-ios-catalog-vi.pdf) · [handbook](hitechcloud-mail-ios-so-tay-ky-thuat-vi.pdf)
+
 ## Built around the phone, not a cloud service
 
 | Before | With this project |
@@ -51,7 +53,7 @@ Download: [PowerPoint](hitechcloud-mail-ios-en.pptx) · [PDF](hitechcloud-mail-i
 
 1. Install Xcode 26 and XcodeGen on a Mac
 2. Run xcodegen and open the project
-3. Start the HiTechCloud Mail scheme
+3. Start the HiTechCloudMail scheme
 4. Add an IMAP account with an app password
 
 ```bash
@@ -63,7 +65,7 @@ brew install xcodegen
 xcodegen
 open HiTechCloudMail.xcodeproj
 
-# run the "HiTechCloud Mail" scheme on an iOS 26 simulator
+# run the "HiTechCloudMail" scheme on an iOS 26 simulator
 ```
 
 ## Not there yet

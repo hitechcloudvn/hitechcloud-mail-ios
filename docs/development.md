@@ -17,7 +17,7 @@ xcodegen
 open HiTechCloudMail.xcodeproj
 ```
 
-Run the `HiTechCloud Mail` scheme on an iOS 26 simulator. To sign in with Google or Microsoft, fill in the OAuth client ids first (see [Sign-in](#sign-in)); another address works without them. In a debug build the launch argument `-SignedIn YES` starts on built-in sample mail instead (for screenshots), and `-Present add-account` or `-Present other-address` opens that sheet at launch. `-Present settings -SettingsScreen profile-pictures` (or `account`, `privacy`, and the others in `SettingsRoute.atLaunch`) opens a screen of Settings, `-AccountPicture chosen` gives the work account a chosen picture, and `-Present search -SearchQuery mi` opens Search with People. `-AppleContacts on|limited|denied|failed` sets the demo's Apple Contacts (off by default). `-SampleSpaces YES` adds a third sample account and the Mac's three sample Spaces (Work, Personal, Side project), Work shown. `-Templates none` starts with no mail template, in place of the five sample ones. `-Gatekeeper YES` turns Gatekeeper on for the work account, with four people waiting.
+Run the `HiTechCloudMail` scheme on an iOS 26 simulator. To sign in with Google or Microsoft, fill in the OAuth client ids first (see [Sign-in](#sign-in)); another address works without them. In a debug build the launch argument `-SignedIn YES` starts on built-in sample mail instead (for screenshots), and `-Present add-account` or `-Present other-address` opens that sheet at launch. `-Present settings -SettingsScreen profile-pictures` (or `account`, `privacy`, and the others in `SettingsRoute.atLaunch`) opens a screen of Settings, `-AccountPicture chosen` gives the work account a chosen picture, and `-Present search -SearchQuery mi` opens Search with People. `-AppleContacts on|limited|denied|failed` sets the demo's Apple Contacts (off by default). `-SampleSpaces YES` adds a third sample account and the Mac's three sample Spaces (Work, Personal, Side project), Work shown. `-Templates none` starts with no mail template, in place of the five sample ones. `-Gatekeeper YES` turns Gatekeeper on for the work account, with four people waiting.
 
 Run `xcodegen` again after adding, moving or removing files: `HiTechCloudMail.xcodeproj` is generated from `project.yml` and not committed.
 
@@ -43,7 +43,7 @@ Run `xcodegen` and build again after changing it. A value left empty (or a build
 New mail arrives at once through HiTechCloud Mail's push server (`https://push-mail.hitechcloud.vn`, a placeholder: no push server runs there yet, so push is off until HiTechCloud deploys one; the engine's side is `docs/push.md` in hitechcloud-mail-core). The app and its Notification Service Extension (`NotificationService/`, `vn.hitechcloud.mail.NotificationService`) are signed for your Apple Developer team (Team ID in project.yml) with automatic signing; both need the App Group `group.vn.hitechcloud.mail` and the Keychain group `$(AppIdentifierPrefix)vn.hitechcloud.mail`, and the app the Push Notifications capability (`aps-environment`, development; an App Store export makes it production).
 
 - **Microsoft** accounts are pushed as an alert the extension fills in with the message (`PushPeek.peekGraph`), with nothing to set up.
-- **Gmail** accounts use HiTechCloud Mail's Pub/Sub topic from `Config/Push.xcconfig` (`HITECHCLOUD_MAIL_GMAIL_TOPIC`, `projects/hitechcloud-mail-515321/topics/gmail-push`, committed: it is not a secret). Empty, Gmail stays on the background refresh. A Gmail push is silent: it wakes the app, which checks as the background refresh does.
+- **Gmail** accounts use HiTechCloud Mail's Pub/Sub topic from `Config/Push.xcconfig` (`HITECHCLOUD_MAIL_GMAIL_TOPIC`, not a secret). It is empty in this repository, so Gmail stays on the background refresh. A Gmail push is silent: it wakes the app, which checks as the background refresh does.
 - A sign-in made before HiTechCloud Mail asked for push answers `needsConsent` and stays on the background refresh until it is signed in again.
 
 The simulator gets a sandbox token on Apple silicon; a device build needs the provisioning profile Xcode makes for the capabilities above.
@@ -65,7 +65,7 @@ scripts/local-core.sh off           # back to the release
 ## Tests
 
 ```sh
-xcodebuild -project HiTechCloudMail.xcodeproj -scheme HiTechCloud Mail \
+xcodebuild -project HiTechCloudMail.xcodeproj -scheme HiTechCloudMail \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' test
 ```
 
@@ -84,5 +84,5 @@ The tests (Swift Testing) are in `HiTechCloudMailTests`: the app model on a fake
 - `Config/`: the build's xcconfig, push's Gmail topic (`Push.xcconfig`), and the OAuth client ids (`OAuth.xcconfig`, gitignored)
 - `docs/architecture.md`: the layers, and where a feature plugs in (see [Architecture](architecture.md))
 - `HiTechCloudMail/Design/`: text styles, icons, avatars, label pills, grouped cards and buttons
-- `HiTechCloudMail/Resources/`: the asset catalog (colors, icons), fonts, the app icon (`AppIcon.icon`, the same Icon Composer file as the Mac app) and the string catalog
+- `HiTechCloudMail/Resources/`: the asset catalog (colors, icons), fonts, the app icon (`AppIcon` in the asset catalog) and the string catalog
 - `HiTechCloudMailTests/`: unit tests

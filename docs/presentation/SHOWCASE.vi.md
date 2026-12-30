@@ -8,6 +8,8 @@
 
 Tải về: [PowerPoint](hitechcloud-mail-ios-vi.pptx) · [PDF](hitechcloud-mail-ios-vi.pdf)
 
+Tài liệu đầy đủ: [mục lục](../vi/README.md) · [bài trình bày 108 trang](hitechcloud-mail-ios-day-du-vi.pdf) · [catalog](hitechcloud-mail-ios-catalog-vi.pdf) · [sổ tay kỹ thuật](hitechcloud-mail-ios-so-tay-ky-thuat-vi.pdf)
+
 ## Xoay quanh chiếc điện thoại, không phải máy chủ
 
 | Trước đây | Với dự án này |
@@ -51,7 +53,7 @@ Tải về: [PowerPoint](hitechcloud-mail-ios-vi.pptx) · [PDF](hitechcloud-mail
 
 1. Cài Xcode 26 và XcodeGen trên máy Mac
 2. Chạy xcodegen rồi mở dự án
-3. Chạy scheme HiTechCloud Mail
+3. Chạy scheme HiTechCloudMail
 4. Thêm tài khoản IMAP bằng mật khẩu ứng dụng
 
 ```bash
@@ -63,7 +65,7 @@ brew install xcodegen
 xcodegen
 open HiTechCloudMail.xcodeproj
 
-# run the "HiTechCloud Mail" scheme on an iOS 26 simulator
+# run the "HiTechCloudMail" scheme on an iOS 26 simulator
 ```
 
 ## Những gì chưa có
