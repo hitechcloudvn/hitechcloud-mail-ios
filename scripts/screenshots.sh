@@ -22,13 +22,20 @@ for pair in vi:vi_VN en:en_US; do
     xcrun simctl ui booted appearance $look
     wait=9 shot "$language-inbox-$look"
     wait=10 shot "$language-thread-$look" -OpenThread first
+    shot "$language-drawer-$look" -Drawer YES
+    shot "$language-drawer-account-$look" -Drawer YES -EveryAccount NO
+    shot "$language-select-$look" -Select 3
+    shot "$language-compose-$look" -Compose attachments
+    shot "$language-trash-$look" -Mailbox trash
   done
   xcrun simctl ui booted appearance light
-  shot "$language-compose" -Compose attachments
   shot "$language-settings" -Present settings
   shot "$language-appearance" -Present settings -SettingsScreen appearance
   shot "$language-security" -Present settings -SettingsScreen security
   shot "$language-gatekeeper" -Gatekeeper YES
   shot "$language-search" -Present search -SearchQuery mi
+  shot "$language-search-empty" -Present search
+  shot "$language-scheduled" -Mailbox scheduled
+  shot "$language-templates" -Mailbox templates
   shot "$language-add-account" -Present add-account
 done

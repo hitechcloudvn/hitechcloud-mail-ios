@@ -26,9 +26,15 @@ nonisolated enum HiTechCloudMailTextStyle {
     case reading
     /// iOS/Sender: a thread row's sender.
     case sender
+    /// The sender of a thread that has been read: the same size, regular.
+    case senderRead
     case subhead
     case subheadMedium
+    /// An unread thread's subject.
+    case subheadSemibold
     case footnote
+    /// An unread thread's time.
+    case footnoteSemibold
     case caption
     /// iOS/Tab: a tab bar label.
     case tab
@@ -46,9 +52,9 @@ nonisolated enum HiTechCloudMailTextStyle {
             Self.plainSerif ? "TimesNewRomanPSMT" : "InstrumentSerif-Regular"
         case .largeTitleItalic, .titleItalic, .displayItalic, .quote:
             Self.plainSerif ? "TimesNewRomanPS-ItalicMT" : "InstrumentSerif-Italic"
-        case .headline, .sender, .subject: "Geist-SemiBold"
+        case .headline, .sender, .subheadSemibold, .footnoteSemibold, .subject: "Geist-SemiBold"
         case .bodyMedium, .subheadMedium, .caption, .tab: "Geist-Medium"
-        case .body, .reading, .subhead, .footnote: "Geist-Regular"
+        case .body, .reading, .senderRead, .subhead, .footnote: "Geist-Regular"
         case .mono, .overline: "GeistMono-Medium"
         }
     }
@@ -61,9 +67,9 @@ nonisolated enum HiTechCloudMailTextStyle {
         case .subject: 22
         case .quote: 20
         case .headline, .body, .bodyMedium, .reading: 17
-        case .sender: 16
-        case .subhead, .subheadMedium: 15
-        case .footnote: 13
+        case .sender, .senderRead: 16
+        case .subhead, .subheadMedium, .subheadSemibold: 15
+        case .footnote, .footnoteSemibold: 13
         case .caption, .mono: 12
         case .overline: 11
         case .tab: 10
@@ -80,9 +86,9 @@ nonisolated enum HiTechCloudMailTextStyle {
         case .quote: 26
         case .body, .bodyMedium: 24
         case .headline: 22
-        case .sender: 21
-        case .subhead, .subheadMedium: 20
-        case .footnote: 18
+        case .sender, .senderRead: 21
+        case .subhead, .subheadMedium, .subheadSemibold: 20
+        case .footnote, .footnoteSemibold: 18
         case .caption, .mono: 16
         case .overline: 14
         case .tab: 12
@@ -96,9 +102,9 @@ nonisolated enum HiTechCloudMailTextStyle {
         case .largeTitle, .largeTitleItalic, .title, .titleItalic: -0.5
         case .headline: -1
         case .body, .bodyMedium, .reading: -0.6
-        case .sender: -0.8
-        case .subhead, .subheadMedium: -0.4
-        case .footnote, .caption: -0.2
+        case .sender, .senderRead: -0.8
+        case .subhead, .subheadMedium, .subheadSemibold: -0.4
+        case .footnote, .footnoteSemibold, .caption: -0.2
         case .quote, .tab, .mono, .subject: 0
         case .overline: 8
         }
@@ -113,9 +119,9 @@ nonisolated enum HiTechCloudMailTextStyle {
         case .quote: .title3
         case .headline: .headline
         case .body, .bodyMedium, .reading: .body
-        case .sender: .callout
-        case .subhead, .subheadMedium: .subheadline
-        case .footnote: .footnote
+        case .sender, .senderRead: .callout
+        case .subhead, .subheadMedium, .subheadSemibold: .subheadline
+        case .footnote, .footnoteSemibold: .footnote
         case .caption, .mono, .overline: .caption
         case .tab: .caption2
         }

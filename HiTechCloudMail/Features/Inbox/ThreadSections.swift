@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Threads under TODAY and EARLIER (with Starred first, the starred ones under STARRED above
-/// them, under EVERYTHING ELSE), each row swiping as chosen in Settings (`ThreadSwipes`), one
+/// them, under EVERYTHING ELSE; the phone's list has no days), each row swiping as chosen in Settings (`ThreadSwipes`), one
 /// open at a time, with the Mac's row menu on a long press (`ThreadRowMenu`).
 struct ThreadSections: View {
     let threads: [MailThread]
@@ -19,6 +19,7 @@ struct ThreadSections: View {
     /// Whose sender "Always show in…" is about.
     @State private var sorting: MailThread.ID?
     @AppStorage(InboxType.key) private var inboxType = InboxType.standard
+    @Environment(\.isPhoneLayout) private var isPhoneLayout
     /// Not private: a private stored property would make the memberwise init private on
     /// older Swift compilers (Xcode 26), which callers need.
     var swipeSettings = SwipeSettings()
@@ -32,11 +33,14 @@ struct ThreadSections: View {
                 if !layout.groups.isEmpty { heading("EVERYTHING ELSE") }
             }
             ForEach(layout.groups) { group in
-                heading(group.title)
+                // The rows say when on the phone, whose list runs on without days.
+                if !isPhoneLayout { heading(group.title) }
                 rows(group.threads)
             }
         }
         .padding(.bottom, 24)
+        // A tap on a row's picture picks its thread.
+        .picksThreads(in: app.inboxKey)
         // All inboxes: each row can show its account's colour.
         .environment(\.listsEveryAccount, app.inboxKey?.isEveryAccount == true)
         .snoozesThread($snoozing, app: app)

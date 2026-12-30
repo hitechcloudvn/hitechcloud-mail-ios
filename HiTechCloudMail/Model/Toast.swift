@@ -1,6 +1,6 @@
 import Foundation
 
-/// What the toast over the tab bar says (the kit's iOS/Toast): an icon, a sentence, and
+/// What the toast at the foot of the window says (the kit's iOS/Toast): an icon, a sentence, and
 /// at most one action.
 nonisolated struct Toast: Identifiable, Equatable, Sendable {
     nonisolated enum Action: Equatable, Sendable {

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Welcome until an account is connected, then the tabs. Keeps the mail current while
+/// Welcome until an account is connected, then the mail (`AdaptiveRoot`). Keeps the mail current while
 /// the app is in front, and presents adding an account and alerts.
 struct RootView: View {
     @Environment(AppModel.self) private var app

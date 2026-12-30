@@ -146,7 +146,7 @@ final class AppModel {
 
     /// The message being written, while the composer is up (`AppModel+Compose`).
     var composer: Composer?
-    /// The toast floating over the tab bar (Undo send, offline, sent), while it is up.
+    /// The toast floating at the foot of the window (Undo send, offline, sent), while it is up.
     var toast: Toast?
     /// The undo the toast up offers (`show(_:undo:)`), by its action's id.
     @ObservationIgnored var toastUndos: [UUID: @MainActor () async -> Void] = [:]

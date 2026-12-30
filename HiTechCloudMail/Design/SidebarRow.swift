@@ -8,6 +8,8 @@ struct SidebarRow<Leading: View>: View {
     let title: Text
     var count = 0
     var isSelected = false
+    /// The arrow after the name of a label with labels inside it.
+    var fold: SidebarFold?
     let action: () -> Void
     @ViewBuilder let leading: () -> Leading
     @Environment(\.accountTint) private var accountTint
@@ -25,6 +27,19 @@ struct SidebarRow<Leading: View>: View {
                     .foregroundStyle(isSelected ? accent : Color.textPrimary)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                if let fold {
+                    Button(action: fold.toggle) {
+                        Icon(.down, size: 14)
+                            .foregroundStyle(Color.textTertiary)
+                            .rotationEffect(.degrees(fold.isFolded ? -90 : 0))
+                            .frame(width: 44, height: 44)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    // A larger target than the arrow, without making the row taller.
+                    .padding(-12)
+                    .accessibilityHidden(true)
+                }
                 if count > 0 {
                     Text(count, format: .number)
                         .hitechcloudmailText(.subhead)
@@ -41,8 +56,18 @@ struct SidebarRow<Leading: View>: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
+        .accessibilityValue(fold.map { $0.isFolded ? Text("Folded") : Text("Open") } ?? Text(verbatim: ""))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityActions {
+            if let fold { Button(fold.isFolded ? "Unfold" : "Fold", action: fold.toggle) }
+        }
     }
+}
+
+/// Whether the labels inside a sidebar's label are hidden, and what its arrow does.
+struct SidebarFold {
+    let isFolded: Bool
+    let toggle: () -> Void
 }
 
 extension SidebarRow where Leading == Icon {

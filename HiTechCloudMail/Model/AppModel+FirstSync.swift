@@ -34,7 +34,7 @@ nonisolated enum FirstSyncService: Equatable, Sendable {
 
 /// An account's first sync: its inbox has nothing kept on this device and the device has
 /// never finished a listing of it. The inbox keeps its loading rows, and a card above the
-/// tab bar says the mail is coming down for the first time, until that listing ends.
+/// list's foot says the mail is coming down for the first time, until that listing ends.
 extension AppModel {
     /// Before an account's inbox is refreshed: whether it is loading for the first time.
     /// An account with rows kept already counts as loaded, so nobody who already uses the

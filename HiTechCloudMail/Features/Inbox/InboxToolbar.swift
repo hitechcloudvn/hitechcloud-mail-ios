@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// The inbox's top bar (02 · Inbox), drawn by the header row over the Inbox's stack
-/// (`InboxHeaderRow`) so its glass morphs into a thread's: the account on the left, the
+/// The parts of the inbox's top bar (02 · Inbox), drawn by the header row over a Duo column's
+/// stack (`InboxHeaderRow`) and, on the phone, by its search bar and the list's title
+/// (`PhoneSearchBar`, `PhoneListTitle`): the account on the left, the
 /// title with today's date in the middle (14 · Offline: what waits, in amber), search and
 /// more (All or Unread, Mark all as read) on the right.
 enum InboxToolbar {
@@ -9,7 +10,9 @@ enum InboxToolbar {
     /// account and Settings.
     struct Account: View {
         @Environment(AppModel.self) private var app
-        var didSelect: () -> Void = {}
+        /// The picture's size, inside the 44 pt the finger has.
+        var glyphSize = FloatingChrome.itemSize
+        @Environment(\.isPhoneLayout) private var isPhoneLayout
 
         var body: some View {
             @Bindable var app = app
@@ -28,7 +31,7 @@ enum InboxToolbar {
                 // MARK: Settings
                 Button("Settings") { app.showsSettings = true }
             } label: {
-                AccountGlyph()
+                AccountGlyph(size: glyphSize)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("Accounts"))
@@ -47,12 +50,13 @@ enum InboxToolbar {
             } set: { picked in
                 switch picked {
                 case .all:
+                    // The phone's drawer lists every account's mailboxes with it.
+                    if isPhoneLayout { app.showsEveryAccount = true }
                     app.inboxMergesAccounts = true
-                    didSelect()
                 case .account(let id):
+                    if isPhoneLayout { app.showsEveryAccount = false }
                     app.inboxMergesAccounts = false
                     app.shownAccountID = id
-                    didSelect()
                 case nil:
                     break
                 }
@@ -81,6 +85,7 @@ enum InboxToolbar {
     /// The account's picture, as large as the glass it sits on (Back's on a thread); the
     /// initials keep the size they had at 36 pt.
     struct AccountGlyph: View {
+        var size = FloatingChrome.itemSize
         @Environment(AppModel.self) private var app
         /// The header avatar's initials (Figma: 13.5 pt).
         private static let initialsSize: CGFloat = 13.5
@@ -88,11 +93,12 @@ enum InboxToolbar {
         var body: some View {
             Group {
                 if let account = app.account {
-                    AccountAvatar(account: account, size: FloatingChrome.itemSize, initialsSize: Self.initialsSize)
+                    AccountAvatar(account: account, size: size, initialsSize: Self.initialsSize)
                 } else {
-                    AvatarView(person: Person(name: "", email: ""), size: FloatingChrome.itemSize, initialsSize: Self.initialsSize)
+                    AvatarView(person: Person(name: "", email: ""), size: size, initialsSize: Self.initialsSize)
                 }
             }
+            .frame(width: FloatingChrome.itemSize, height: FloatingChrome.itemSize)
             .contentShape(.circle)
         }
     }
@@ -112,7 +118,7 @@ enum InboxToolbar {
         }
     }
 
-    /// Search, on the glass a thread's Star takes.
+    /// Search, on its own glass.
     struct Search: View {
         @Environment(AppModel.self) private var app
 
@@ -127,30 +133,7 @@ enum InboxToolbar {
         }
     }
 
-    /// The cover uses the system's individually spaced side toolbar items, as Mailboxes does.
-    struct SideActions: ToolbarContent {
-        @Environment(AppModel.self) private var app
-
-        var body: some ToolbarContent {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    app.isSearching = true
-                } label: {
-                    Label { Text("Search") } icon: { Icon(.search) }
-                }
-            }
-            ToolbarSpacer(.fixed, placement: .topBarTrailing)
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    MoreItems()
-                } label: {
-                    Label { Text("More") } icon: { Icon(.more) }
-                }
-            }
-        }
-    }
-
-    /// More, on the glass a thread's More takes.
+    /// More, on the glass beside Search's.
     struct More: View {
         var body: some View {
             Menu {
@@ -163,8 +146,8 @@ enum InboxToolbar {
         }
     }
 
-    /// The inbox's filter and actions, shared by its header and native toolbar.
-    private struct MoreItems: View {
+    /// The inbox's filter and actions, shared by a column's header and the phone's title line.
+    struct MoreItems: View {
         @Environment(AppModel.self) private var app
 
         var body: some View {
@@ -178,7 +161,7 @@ enum InboxToolbar {
             }
             .pickerStyle(.inline)
             if let key = app.inboxKey, !app.selectableThreads(in: key).isEmpty {
-                Button("Select") { app.beginSelecting(in: key) }
+                Button("Select") { withAnimation(.smooth(duration: 0.25)) { app.beginSelecting(in: key) } }
             }
             Button("Mark all as read") { Task { await app.markAllRead() } }
         }

@@ -50,7 +50,7 @@ struct CancelSelectionButton: View {
     }
 }
 
-/// The Inbox's header row while selecting, in place of the account, title, Search and
+/// A Duo column's header row while selecting, in place of the account, title, Search and
 /// More: Cancel, how many are picked, and Select all.
 struct SelectionHeaderRow: View {
     var body: some View {
@@ -70,7 +70,8 @@ struct SelectionHeaderRow: View {
 
 extension View {
     /// Selecting in the list `key`: the actions' bar at its foot while selecting (over the
-    /// tab bar's place, which slides away, when `sitsOnTabBar`), the sheets and questions
+    /// tab bar's place, which slides away, when `sitsOnTabBar`; the phone has them in its top
+    /// bar instead, `PhoneSelectionBar`), the sheets and questions
     /// those actions open, and the selection ended when the list goes or changes.
     func selectsThreads(in key: ListingKey?, sitsOnTabBar: Bool) -> some View {
         modifier(SelectionBar(key: key, sitsOnTabBar: sitsOnTabBar))
@@ -83,22 +84,20 @@ private struct SelectionBar: ViewModifier {
     @Environment(AppModel.self) private var app
     /// The tabs' toast, shown over the bar rather than on it.
     @Environment(\.threadToastHost) private var toastHost
-    /// The phone's bar; nil on a layout with the system's (`TabBarSlide`).
-    @Environment(\.phoneTabBar) private var phoneBar
+    @Environment(\.isPhoneLayout) private var isPhoneLayout
+    /// The phone's bar's, over the stack; elsewhere the list has its own.
+    @Environment(SelectionDesk.self) private var sharedDesk: SelectionDesk?
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
-    @State private var labelling: LabelRequest?
-    @State private var snoozing = false
-    /// The threads to delete forever, asked first; those waiting for Google's full access.
-    @State private var deleting: [MailThread.ID]?
+    @State private var ownDesk = SelectionDesk()
+    /// The threads to delete forever, waiting for Google's full access.
     @State private var needsAccess: [MailThread.ID]?
-    /// The snooze sheet's line: how many it snoozes.
-    @State private var snoozeCount = 0
 
     func body(content: Content) -> some View {
         let selecting = app.isSelecting(in: key)
+        @Bindable var desk = sharedDesk ?? ownDesk
         content
             .safeAreaBar(edge: .bottom) {
-                if selecting {
+                if selecting, !isPhoneLayout {
                     VStack(spacing: 8) {
                         if sitsOnTabBar, toastHost != nil, let toast = app.windowToast {
                             ToastView(toast: toast, bottomGap: 0) { action in
@@ -107,7 +106,7 @@ private struct SelectionBar: ViewModifier {
                             .id(toast.id)
                             .transition(.move(edge: .bottom).combined(with: .opacity))
                         }
-                        SelectionActionBar(sitsOnTabBar: sitsOnTabBar, labelling: $labelling, snoozing: snoozeBinding(), deleting: $deleting)
+                        SelectionActionBar(sitsOnTabBar: sitsOnTabBar, desk: desk)
                     }
                     .animation(.smooth(duration: 0.25), value: app.windowToast)
                     .onAppear { if sitsOnTabBar { toastHost?.show(by: Owner()) } }
@@ -116,7 +115,6 @@ private struct SelectionBar: ViewModifier {
                 }
             }
             .animation(.smooth(duration: 0.3), value: selecting)
-            .clearsTabBar(unless: selecting || !sitsOnTabBar)
             .onChange(of: selecting) { _, now in
                 setTabBar(visible: !now)
             }
@@ -129,15 +127,15 @@ private struct SelectionBar: ViewModifier {
                 app.endSelecting()
                 setTabBar(visible: true)
             }
-            .sheet(item: $labelling) { request in
+            .sheet(item: $desk.labelling) { request in
                 LabelsSheet(request: request)
             }
-            .sheet(isPresented: $snoozing) {
-                SnoozeSheet(subject: String(localized: "\(snoozeCount) conversations")) { date, onlyIfNoReply in
+            .sheet(isPresented: $desk.snoozing) {
+                SnoozeSheet(subject: String(localized: "\(desk.snoozeCount) conversations")) { date, onlyIfNoReply in
                     Task { await app.actOnSelection(.snooze(until: date, onlyIfNoReply: onlyIfNoReply)) }
                 }
             }
-            .alert(deleteTitle, isPresented: isPresent($deleting), presenting: deleting) { ids in
+            .alert(Text("Delete \(desk.deleting?.count ?? 0) forever?"), isPresented: isPresent($desk.deleting), presenting: desk.deleting) { ids in
                 Button("Delete forever", role: .destructive) { delete(ids) }
                 Button("Cancel", role: .cancel) {}
             } message: { _ in
@@ -172,22 +170,7 @@ private struct SelectionBar: ViewModifier {
     }
 
     private func setTabBar(visible: Bool) {
-        guard sitsOnTabBar else { return }
-        if let phoneBar { phoneBar.set(visible: visible) } else { TabBarSlide.set(visible: visible) }
-    }
-
-    /// Opening Snooze counts what it is for, as the sheet's line.
-    private func snoozeBinding() -> Binding<Bool> {
-        Binding {
-            snoozing
-        } set: { open in
-            if open { snoozeCount = app.selectedThreads.count }
-            snoozing = open
-        }
-    }
-
-    private var deleteTitle: Text {
-        Text("Delete \(deleting?.count ?? 0) forever?")
+        if sitsOnTabBar { TabBarSlide.set(visible: visible) }
     }
 
     private func delete(_ ids: [MailThread.ID]) {

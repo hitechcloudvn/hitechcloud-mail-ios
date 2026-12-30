@@ -3,7 +3,8 @@ import QuickLook
 import SwiftUI
 
 /// 03 · Thread: labels, the subject, earlier messages folded, the latest in full (it folds
-/// too), and the actions in a floating glass bar. Opening it reads its messages and marks it read as
+/// too), and the actions in a floating glass bar: over the page and at its foot on the phone
+/// (`ThreadReplyBar`), at the foot alone beside a list (`ThreadActionBar`). Opening it reads its messages and marks it read as
 /// Preferences say; links show their address before they leave the app.
 struct ThreadView: View {
     let id: MailThread.ID
@@ -11,11 +12,14 @@ struct ThreadView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    /// The tabs' toast, shown here over the action bar.
+    /// The window's toast, shown here over the action bar.
     @Environment(\.threadToastHost) private var toastHost
     /// The iPhone's, or a column beside the list (iPad, Duo).
     @Environment(\.threadLayout) private var layout
     @Environment(\.usesDuoSideReaderToolbar) private var usesDuoSideReaderToolbar
+    /// Alone on the screen: Done, Trash and Mark as unread are in the bar over it, the star is
+    /// beside the subject, and Reply, Reply all and Forward are at its foot.
+    @Environment(\.isPhoneLayout) private var isPhoneLayout
     /// Debug builds open Snooze at once, for screenshots: `-Snoozing YES`.
     @State private var isSnoozing = DemoLaunch.bool("Snoozing")
     /// Earlier messages opened in full: the unread ones at first (`Folding.opening`).
@@ -61,8 +65,6 @@ struct ThreadView: View {
     var body: some View {
         if layout.hasActionBar {
             compactPage
-                // The tab bar slides away as the thread opens; its action bar takes the bar's place.
-                .slidesTabBarAway()
         } else {
             // A column beside the list (iPad): Star and More on one glass in the column's bar.
             nativeToolbarPage
@@ -72,13 +74,15 @@ struct ThreadView: View {
     @ViewBuilder
     private var compactPage: some View {
         if usesDuoSideReaderToolbar {
-            // Individual native items let the Duo arrange Back, Star and More on its side.
+            // Individual native items let the Duo arrange Back and the actions on its side.
             nativeToolbarPage.toolbarRole(.editor)
         } else {
-            // From the first frame, so the push finds it: in the Inbox, the row's Back, Star
-            // and More, morphing from the Inbox's; elsewhere, the system's bar.
+            // From the first frame, so the push finds it: over a list, the row's Back and the
+            // actions, morphing from the search bar; elsewhere, the system's bar.
             page.floatingChrome(thread: id, title: barTitle) {
-                if let thread = app.thread(id) { star(thread) }
+                if let thread = app.thread(id) {
+                    if isPhoneLayout { barActions } else { star(thread) }
+                }
             } second: {
                 if let thread = app.thread(id) { moreMenu(thread) }
             }
@@ -92,9 +96,10 @@ struct ThreadView: View {
             .navigationBarTitleDisplayMode(.inline)
     }
 
-    /// The subject, in the top bar once it has scrolled out of sight under it.
+    /// The subject, in the top bar once it has scrolled out of sight under it; the phone's bar
+    /// has the actions there.
     private var barTitle: String? {
-        subjectInBar ? app.thread(id)?.shownSubject : nil
+        subjectInBar && !isPhoneLayout ? app.thread(id)?.shownSubject : nil
     }
 
     private var page: some View {
@@ -114,16 +119,22 @@ struct ThreadView: View {
     private var columnItems: some ToolbarContent {
         if let thread = app.thread(id) {
             ToolbarItemGroup(placement: .topBarTrailing) {
-                Button {
-                    Task { await app.toggleStar(id) }
-                } label: {
-                    Label { Text(thread.isStarred ? "Unstar" : "Star") } icon: {
-                        Icon(.star).foregroundStyle(thread.isStarred ? Color.accentAmber : Color.textPrimary)
+                if isPhoneLayout {
+                    Button(action: markDone) { Label { Text("Done") } icon: { Icon(.done) } }
+                    Button(action: moveToTrash) { Label { Text(trashTitle) } icon: { Icon(.trash) } }
+                    Button(action: keepUnread) { Label { Text("Mark as unread") } icon: { Icon(.mailDot) } }
+                } else {
+                    Button {
+                        Task { await app.toggleStar(id) }
+                    } label: {
+                        Label { Text(thread.isStarred ? "Unstar" : "Star") } icon: {
+                            Icon(.star).foregroundStyle(thread.isStarred ? Color.accentAmber : Color.textPrimary)
+                        }
                     }
+                    // The bar draws its items in their tint, not the icon's own colour.
+                    .tint(thread.isStarred ? Color.accentAmber : Color.textPrimary)
+                    .accessibilityAddTraits(thread.isStarred ? .isSelected : [])
                 }
-                // The bar draws its items in their tint, not the icon's own colour.
-                .tint(thread.isStarred ? Color.accentAmber : Color.textPrimary)
-                .accessibilityAddTraits(thread.isStarred ? .isSelected : [])
                 Menu {
                     more(thread)
                 } label: {
@@ -148,7 +159,7 @@ struct ThreadView: View {
                         }
                     }
                 }
-                SubjectTitle(subject: thread.shownSubject)
+                subject(thread)
                     .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.content)).maxY } action: {
                         subjectBottom = $0
                     }
@@ -176,19 +187,17 @@ struct ThreadView: View {
         .onScrollGeometryChange(for: Bool.self) { geometry in
             geometry.contentOffset.y + geometry.contentInsets.top > subjectBottom
         } action: { _, past in
-            // The row animates the title itself (`InboxHeaderRow`).
             subjectInBar = past
         }
         .scrollEdgeEffectStyle(.soft, for: .bottom)
         // With the subject in the top bar, the page goes under a firmer blur, so the
         // subject reads over any mail (a big heading in a newsletter); soft otherwise.
-        .scrollEdgeEffectStyle(subjectInBar ? .hard : .soft, for: .top)
+        .scrollEdgeEffectStyle(barTitle != nil ? .hard : .soft, for: .top)
         .background(Color.bgList)
-        // Where the tab bar was (it slides away): the page's own glass, coming in with it.
-        // (Not in the iPad's thread column: its bar has the actions.)
+        // The page's own glass, coming in with it. (Not in the iPad's thread column: its bar has the actions.)
         .safeAreaBar(edge: .bottom) {
             if layout.hasActionBar {
-                // The tabs' toast (Undo) over the bar rather than on it (`ThreadToastHost`).
+                // The window's toast (Undo) over the bar rather than on it (`ThreadToastHost`).
                 VStack(spacing: 8) {
                     if toastHost != nil, let toast = app.windowToast {
                         ToastView(toast: toast, bottomGap: 0) { action in
@@ -197,17 +206,22 @@ struct ThreadView: View {
                         .id(toast.id)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
-                    ThreadActionBar(
-                        done: { Task { await app.markDoneFromThread(id) } },
-                        snooze: { isSnoozing = true },
-                        trashTitle: app.outsideInbox(id) == .trash ? "Delete forever" : "Move to trash",
-                        trash: {
-                            // In Trash it is for good, so it asks first, as the menu does.
-                            if app.outsideInbox(id) == .trash { deleting = id } else { Task { await app.trash(id) } }
-                        },
-                        reply: { answer(.reply) },
-                        forward: { answer(.forward) }
-                    )
+                    if isPhoneLayout {
+                        ThreadReplyBar(
+                            reply: { answer(.reply) },
+                            replyAll: app.replyAllReachesOthers(id) == true ? { answer(.replyAll) } : nil,
+                            forward: { answer(.forward) }
+                        )
+                    } else {
+                        ThreadActionBar(
+                            done: markDone,
+                            snooze: { isSnoozing = true },
+                            trashTitle: trashTitle,
+                            trash: moveToTrash,
+                            reply: { answer(.reply) },
+                            forward: { answer(.forward) }
+                        )
+                    }
                 }
                 .animation(.smooth(duration: 0.25), value: app.windowToast)
                 .onAppear { toastHost?.show(by: id) }
@@ -467,19 +481,70 @@ struct ThreadView: View {
 
     // MARK: Top bar
 
-    /// Star, on the glass the Inbox's Search had.
-    private func star(_ thread: MailThread) -> some View {
+    /// The phone's: Done, Trash and Mark as unread, before More on the same glass.
+    private var barActions: some View {
+        HStack(spacing: 0) {
+            barAction("Done", .done, markDone)
+            barAction(trashTitle, .trash, moveToTrash)
+            barAction("Mark as unread", .mailDot, keepUnread)
+        }
+    }
+
+    private func barAction(_ title: LocalizedStringKey, _ icon: HiTechCloudMailIcon, _ run: @escaping () -> Void) -> some View {
+        Button(action: run) {
+            ChromeIcon(icon: icon)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(title))
+    }
+
+    private func markDone() {
+        Task { await app.markDoneFromThread(id) }
+    }
+
+    /// What Delete is called: Move to trash, or Delete forever.
+    private var trashTitle: LocalizedStringKey {
+        app.outsideInbox(id) == .trash ? "Delete forever" : "Move to trash"
+    }
+
+    /// In Trash it is for good, so it asks first, as the menu does.
+    private func moveToTrash() {
+        if app.outsideInbox(id) == .trash { deleting = id } else { Task { await app.trash(id) } }
+    }
+
+    private func keepUnread() {
+        Task { await app.keepUnread(id) }
+    }
+
+    /// The subject at the page's top, on the phone with its star beside the first line.
+    @ViewBuilder
+    private func subject(_ thread: MailThread) -> some View {
+        if isPhoneLayout {
+            HStack(alignment: .top, spacing: 0) {
+                SubjectTitle(subject: thread.shownSubject)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                star(thread, icon: thread.isStarred ? .starFill : .star, resting: .textTertiary)
+                    // Level with the subject's first line, its glyph ending at the margin.
+                    .padding(.top, -8)
+                    .padding(.trailing, -(FloatingChrome.itemSize - FloatingChrome.glyphSize) / 2)
+                    .padding(.bottom, -8)
+            }
+        } else {
+            SubjectTitle(subject: thread.shownSubject)
+        }
+    }
+
+    private func star(_ thread: MailThread, icon: HiTechCloudMailIcon = .star, resting: Color = .textPrimary) -> some View {
         Button {
             Task { await app.toggleStar(id) }
         } label: {
-            ChromeIcon(icon: .star, color: thread.isStarred ? Color.accentAmber : Color.textPrimary)
+            ChromeIcon(icon: icon, color: thread.isStarred ? Color.accentAmber : resting)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(thread.isStarred ? "Unstar" : "Star"))
         .accessibilityAddTraits(thread.isStarred ? .isSelected : [])
     }
 
-    /// More, on the glass the Inbox's More had.
     private func moreMenu(_ thread: MailThread) -> some View {
         Menu {
             more(thread)
@@ -492,10 +557,10 @@ struct ThreadView: View {
 
     @ViewBuilder
     private func more(_ thread: MailThread) -> some View {
-        // Not when the latest message has no one else to answer, nor beside the list when
-        // the column's bar shows it already (ThreadColumn).
+        // Not when the latest message has no one else to answer, nor where a bar shows it
+        // already (`ThreadColumn`, `ThreadReplyBar`).
         let reachesOthers = app.replyAllReachesOthers(id)
-        if reachesOthers == nil || (reachesOthers == true && layout.hasActionBar) {
+        if reachesOthers == nil || (reachesOthers == true && layout.hasActionBar && !isPhoneLayout) {
             Button { answer(.replyAll) } label: {
                 Label { Text("Reply all") } icon: { Icon(.replyAll) }
             }
@@ -504,8 +569,17 @@ struct ThreadView: View {
         Button { answer(.forwardAsAttachment) } label: {
             Label { Text("Forward as attachment") } icon: { Icon(.clip) }
         }
-        Button { Task { await app.keepUnread(id) } } label: {
-            Label { Text("Mark as unread") } icon: { Icon(.mail) }
+        if isPhoneLayout {
+            // Mark as unread, Done and Trash are in the bar.
+            if app.outsideInbox(id) == nil {
+                Button { isSnoozing = true } label: {
+                    Label { Text("Snooze…") } icon: { Icon(.clock) }
+                }
+            }
+        } else {
+            Button(action: keepUnread) {
+                Label { Text("Mark as unread") } icon: { Icon(.mail) }
+            }
         }
         // MARK: Mailboxes · Label, Move to, Star, Block sender
         ThreadMailboxMenu(id: id, labelling: $labelling, filtering: $filtering, blockAsked: blockAsked)
@@ -543,13 +617,9 @@ struct ThreadView: View {
                 Label { Text("Open in Gmail") } icon: { Icon(.link) }
             }
         }
-        if app.outsideInbox(id) == .trash {
-            Button(role: .destructive) { deleting = id } label: {
-                Label { Text("Delete forever") } icon: { Icon(.trash) }
-            }
-        } else {
-            Button(role: .destructive) { Task { await app.trash(id) } } label: {
-                Label { Text("Move to trash") } icon: { Icon(.trash) }
+        if !isPhoneLayout {
+            Button(role: .destructive, action: moveToTrash) {
+                Label { Text(trashTitle) } icon: { Icon(.trash) }
             }
         }
         if app.canReportSpam(id) {

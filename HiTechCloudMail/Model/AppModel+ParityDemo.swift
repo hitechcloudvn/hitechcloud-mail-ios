@@ -31,7 +31,7 @@ extension AppModel {
         let shown = preferences
         Task { await engine { try $0.setPreferences(preferences: shown) } }
         // `-OpenThread first`: the Inbox's first thread opens a moment after launch, as a
-        // tapped row would (the tab bar giving way to the thread's bar).
+        // tapped row would (the search bar giving way to the thread's).
         if let open = defaults.string(forKey: "OpenThread") {
             Task {
                 try? await Task.sleep(for: .seconds(2))

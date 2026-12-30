@@ -2,7 +2,7 @@ import Foundation
 import HiTechCloudMailCore
 
 /// What other areas call to write and send: the Thread screen (`startAnswer`,
-/// `startUnsubscribe`), Drafts (`openDraft`), the tab bar (`compose`), links
+/// `startUnsubscribe`), Drafts (`openDraft`), the Compose button (`compose`), links
 /// (`openMailto`), and the background tasks (`catchUpOutbox`, `outboxDeadline`). The rest
 /// is in `AppModel+Compose` and `AppModel+Sending`.
 extension AppModel {

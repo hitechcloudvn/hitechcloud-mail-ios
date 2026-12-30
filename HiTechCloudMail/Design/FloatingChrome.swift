@@ -1,11 +1,11 @@
 import SwiftUI
 import UIKit
 
-/// The glass row over the top of the Inbox's stack: the Inbox's account, title, Search and
-/// More, or a thread's Back, Star and More. One row for the whole stack, drawn over it
-/// (`InboxHeaderRow`), so on a push or pop its glass stays where it is and morphs between
-/// the two pages' controls while the pages slide beneath: the account into Back, Search into
-/// Star and More into More, the title fading out.
+/// The row over the top of a list's stack: the phone's search bar, or a thread's Back and its
+/// actions (`PhoneHeaderRow`); the Inbox's account, title, Search and More in a Duo's column
+/// (`InboxHeaderRow`). One row for the whole stack, drawn over it, so on a push or pop its
+/// glass stays where it is and morphs between the two pages' controls while the pages slide
+/// beneath.
 ///
 /// Each page says what the row shows as it comes up (`inboxHeader(_:)` and
 /// `floatingChrome(thread:first:second:)`), from UIKit's appearance calls, so the morph
@@ -19,16 +19,15 @@ import UIKit
 /// column the empty bar can collapse, so the page reserves the overlay's measured height.
 /// The system Back is hidden (the row's Back pops the page, and `SwipeBack` keeps the edge swipe).
 ///
-/// Outside the Inbox's stack (a thread from Mailboxes or Search) there is no row: the thread
-/// keeps the system's Back and puts its Star and More in the bar. Search's stack draws the
-/// subject over its bar (`BarSubjectRow`), so it comes and goes as in the Inbox's row.
+/// Outside those stacks (a thread from Search, or beside a Duo's Mailboxes) there is no row:
+/// the thread keeps the system's Back and puts its actions in the bar.
 enum FloatingChrome {
     /// The kit's Glass Button, which the account avatar matches.
     static let itemSize: CGFloat = GlassIconButton.size
     static let glyphSize: CGFloat = 20
     /// From the screen's edges, level with the system bar's items.
     static let margin: CGFloat = 16
-    /// Between two glass buttons side by side (Search and More, Star and More).
+    /// Between two glass buttons side by side (Search and More, a Duo thread's Star and More).
     static let itemGap: CGFloat = 12
     /// Between the title and the buttons beside it.
     static let titleGap: CGFloat = 12
@@ -57,60 +56,6 @@ extension EnvironmentValues {
     @Entry var usesDuoSideReaderToolbar = false
     /// The unfolded Duo keeps Search and More in the Inbox column, even when empty.
     @Entry var showsDuoInboxListActions = false
-    /// A stack drawing its threads' subject over the system bar (`BarSubjectRow`), for the
-    /// animation the bar's own title has not.
-    @Entry var barSubject: BarSubject?
-}
-
-/// The subject a thread in the system's bar shows once it has scrolled out of sight, for
-/// the stack's `BarSubjectRow` to draw.
-@Observable
-final class BarSubject {
-    fileprivate(set) var subject: String?
-    /// Where the bar's Star and More are on screen (their middle), for the row to line up.
-    fileprivate(set) var buttonsMidY: CGFloat?
-    /// The thread that set it, so one popped late never clears the next one's.
-    @ObservationIgnored fileprivate var owner: MailThread.ID?
-}
-
-/// A thread's subject over a stack's system bar, between Back and Star and More: up out of
-/// a blur as it scrolls under the bar, back down as it returns, as the Inbox's row draws it.
-struct BarSubjectRow: View {
-    let bar: BarSubject
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Where the row's top is on screen, to line it up with the bar's buttons.
-    @State private var top: CGFloat?
-
-    var body: some View {
-        ZStack(alignment: .top) {
-            // The row's top, measured where it is laid (the padding below never moves it).
-            Color.clear
-                .frame(height: 0)
-                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { top = $0 }
-            ZStack {
-                if let subject = bar.subject {
-                    NavTitle(title: Text(verbatim: subject))
-                        .id(subject)
-                        .transition(reduceMotion ? .opacity : AnyTransition(.blurReplace(.upUp)))
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .animation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth(duration: 0.35), value: bar.subject)
-            // Clear of Back on the left and Star and More on the right, as in the Inbox's row.
-            .padding(.horizontal, 2 * FloatingChrome.itemSize + FloatingChrome.itemGap + FloatingChrome.titleGap)
-            .frame(height: FloatingChrome.itemSize)
-            .padding(.horizontal, FloatingChrome.margin)
-            // Level with the bar's buttons, wherever the bar sets them (a sheet sets them
-            // lower than its safe area's top, by more on the iPhone than on the iPad).
-            .padding(.top, inset)
-        }
-        .allowsHitTesting(false)
-    }
-
-    private var inset: CGFloat {
-        guard let top, let buttons = bar.buttonsMidY else { return 0 }
-        return max(0, buttons - FloatingChrome.itemSize / 2 - top)
-    }
 }
 
 extension AppModel {
@@ -122,9 +67,9 @@ extension AppModel {
 
 /// What the Inbox's header row shows.
 nonisolated enum InboxHeaderContent: Equatable {
-    /// The Inbox's account, title, Search and More.
+    /// The list's own: the search bar, or a column's account, title, Search and More.
     case list
-    /// A thread's Back, Star and More.
+    /// A thread's Back and its actions.
     case thread(MailThread.ID)
     /// Gatekeeper's Back and title.
     case gatekeeper
@@ -134,8 +79,8 @@ nonisolated enum InboxHeaderContent: Equatable {
 /// thread last drew them.
 @Observable
 final class InboxHeader {
-    /// The Duo's columns reserve the row themselves, since their empty navigation bar can collapse.
-    let reservesSpace: Bool
+    /// The Duo's pages reserve the row themselves, since their empty navigation bar can collapse.
+    var reservesSpace: Bool
     /// The overlay's actual height, including its title at larger text sizes.
     var reservedHeight = FloatingChrome.itemSize
 
@@ -160,11 +105,9 @@ final class InboxHeader {
         /// The thread's driver: a thread popped late never removes the views of the same
         /// thread pushed again.
         let owner: ObjectIdentifier
-        /// In the first trailing glass (Star), and the second (More).
+        /// The thread's actions, then its More.
         let first: AnyView
         let second: AnyView
-        /// The thread's subject once it has scrolled under the row; nil while it shows.
-        let title: String?
     }
 
     /// Shows `content`, morphing alongside `coordinator`'s push or pop when there is one
@@ -238,10 +181,12 @@ extension View {
         modifier(InboxHeaderPage(content: content))
     }
 
-    /// A thread's top bar: in the Inbox, the header row's Back, `first` and `second` (the
-    /// bar stays, empty); elsewhere, the system's Back and the two on their glass in the bar.
-    /// Each is a button or a menu whose label is a `ChromeIcon`; the glass is the row's.
-    /// `title`, the subject once it has scrolled out of sight, sits between them on one line.
+    /// A thread's top bar: under a header row, that row's Back, `first` and `second` (the
+    /// bar stays, empty); elsewhere, the system's Back and the two on their glass in the bar:
+    /// one capsule for the phone's actions and More (`isPhoneLayout`), a circle each for a
+    /// Duo's Star and More. Each is a button or a menu whose label is a `ChromeIcon`; the glass
+    /// is the row's. `title`, the subject once it has scrolled out of sight, sits between them
+    /// in the system's bar.
     func floatingChrome<First: View, Second: View>(
         thread: MailThread.ID,
         title: String?,
@@ -262,7 +207,7 @@ private struct InboxHeaderPage: ViewModifier {
             .navigationBarBackButtonHidden(content != .list)
             .emptyInboxBar(header: header)
             .background {
-                InboxHeaderDriver(header: header, content: content, buttons: nil, title: nil)
+                InboxHeaderDriver(header: header, content: content, buttons: nil)
             }
     }
 }
@@ -273,7 +218,7 @@ private struct FloatingChromeModifier<First: View, Second: View>: ViewModifier {
     let first: First
     let second: Second
     @Environment(InboxHeader.self) private var header: InboxHeader?
-    @Environment(\.barSubject) private var barSubject
+    @Environment(\.isPhoneLayout) private var isPhoneLayout
     @Environment(\.dismiss) private var dismiss
 
     func body(content: Content) -> some View {
@@ -285,32 +230,26 @@ private struct FloatingChromeModifier<First: View, Second: View>: ViewModifier {
                 // VoiceOver's scrub goes back, as with the bar's Back.
                 .accessibilityAction(.escape) { dismiss() }
                 .background {
-                    InboxHeaderDriver(header: header, content: .thread(thread), buttons: (AnyView(first), AnyView(second)), title: title)
+                    InboxHeaderDriver(header: header, content: .thread(thread), buttons: (AnyView(first), AnyView(second)))
                 }
         } else {
             content
                 .toolbarRole(.editor)
-                // The stack draws the subject itself when it can (`BarSubjectRow`).
-                .navigationTitle(Text(verbatim: barSubject == nil ? title ?? "" : ""))
-                .onChange(of: title, initial: true) { _, title in
-                    guard let barSubject else { return }
-                    barSubject.owner = thread
-                    barSubject.subject = title
-                }
-                .onDisappear {
-                    guard let barSubject, barSubject.owner == thread else { return }
-                    barSubject.owner = nil
-                    barSubject.subject = nil
-                }
+                .navigationTitle(Text(verbatim: title ?? ""))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
-                        HStack(spacing: FloatingChrome.itemGap) {
-                            first.chromeGlass()
-                            second.chromeGlass()
-                        }
-                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).midY } action: { midY in
-                            if barSubject?.buttonsMidY != midY { barSubject?.buttonsMidY = midY }
+                        if isPhoneLayout {
+                            HStack(spacing: 0) {
+                                first
+                                second
+                            }
+                            .glassEffect(.regular.interactive(), in: .capsule)
+                        } else {
+                            HStack(spacing: FloatingChrome.itemGap) {
+                                first.chromeGlass()
+                                second.chromeGlass()
+                            }
                         }
                     }
                     .sharedBackgroundVisibility(.hidden)
@@ -344,14 +283,12 @@ private struct EmptyPrincipal: ToolbarContent {
 
 // MARK: Row
 
-/// The Inbox's header row, over the stack (see `InboxHeader`): three glass circles that
-/// stay where they are, the account's (Back's on a thread), Search's (Star's) and More's,
-/// with the title between them. On a push or pop each circle's glyph blurs into the next
-/// page's and the title blurs out or in; with Reduce Motion they crossfade.
+/// The Inbox's header row in a Duo's column (see `InboxHeader`): three glass circles that
+/// stay where they are, the account's (Back's on Gatekeeper), Search's and More's, with the
+/// title between them. On a push or pop the account's glyph blurs into Back's and the title
+/// blurs out or in; with Reduce Motion they crossfade. Threads open beside the column.
 struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListSecond: View>: View {
     let header: InboxHeader
-    /// The list uses the Duo cover's native side toolbar for Search and More.
-    var listActionsOnSide = false
     let back: () -> Void
     @ViewBuilder var listLeading: ListLeading
     @ViewBuilder var listTitle: ListTitle
@@ -389,7 +326,7 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
     }
 
     private var hidesListActions: Bool {
-        header.shown == .gatekeeper || (titleOnly && !showsDuoInboxListActions) || (listActionsOnSide && header.shown == .list)
+        header.shown == .gatekeeper || (titleOnly && !showsDuoInboxListActions)
     }
 
     @ViewBuilder
@@ -412,9 +349,7 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
         } else {
             ZStack {
                 controls
-                if listActionsOnSide && header.shown == .list {
-                    title.padding(.horizontal, FloatingChrome.itemSize + FloatingChrome.titleGap)
-                } else if isNarrow && titleLeads {
+                if isNarrow && titleLeads {
                     // Beside the account, as there is no room to centre it.
                     title
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -446,7 +381,7 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
             } else {
                 slot { first }
             }
-            // A narrow phone's Inbox leaves out More; the unfolded Duo keeps it.
+            // A narrow column's Inbox leaves out More; the unfolded Duo keeps it.
             if hidesListActions {
                 placeholder
             } else if showsDuoInboxListActions || !(isNarrow && header.shown == .list) {
@@ -488,48 +423,18 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
         switch header.shown {
         case .list:
             listTitle.transition(transition)
-        case .thread(let id):
-            // The subject, once it has scrolled under the row: one line, cut short with "…".
-            // It rises into place out of a blur as the subject goes under the row, and sinks
-            // away as it comes back, with its own animation (the scroll that brings it has
-            // none).
-            let subject = header.bar(for: id)?.title
-            ZStack {
-                if let subject {
-                    NavTitle(title: Text(verbatim: subject))
-                        .id(subject)
-                        .transition(titleTransition)
-                }
-            }
-            // Its full place even while empty: collapsed, the leaving title was laid out
-            // from its corner and jumped aside before it blurred away.
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: isNarrow && titleLeads ? .leading : .center)
-            .animation(Self.titleAnimation(reduceMotion: reduceMotion), value: subject)
-            .transition(transition)
+        case .thread:
+            EmptyView()
         case .gatekeeper:
             NavTitle(title: Text("Gatekeeper")).minimumScaleFactor(0.6).transition(transition)
         }
-    }
-
-    /// The subject's way in and out of the row: up out of a blur, or a crossfade with
-    /// Reduce Motion.
-    private var titleTransition: AnyTransition {
-        reduceMotion ? .opacity : AnyTransition(.blurReplace(.upUp))
-    }
-
-    private static func titleAnimation(reduceMotion: Bool) -> Animation {
-        reduceMotion ? .easeInOut(duration: 0.2) : .smooth(duration: 0.35)
     }
 
     @ViewBuilder private var first: some View {
         switch header.shown {
         case .list:
             listFirst.transition(transition)
-        case .thread(let id):
-            if let bar = header.bar(for: id) {
-                bar.first.id(id).transition(transition)
-            }
-        case .gatekeeper:
+        case .thread, .gatekeeper:
             EmptyView()
         }
     }
@@ -538,11 +443,7 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
         switch header.shown {
         case .list:
             listSecond.transition(transition)
-        case .thread(let id):
-            if let bar = header.bar(for: id) {
-                bar.second.id(id).transition(transition)
-            }
-        case .gatekeeper:
+        case .thread, .gatekeeper:
             EmptyView()
         }
     }
@@ -596,7 +497,6 @@ private struct InboxHeaderDriver: UIViewControllerRepresentable {
     let header: InboxHeader?
     let content: InboxHeaderContent
     let buttons: (first: AnyView, second: AnyView)?
-    let title: String?
 
     func makeUIViewController(context: Context) -> Controller { Controller() }
 
@@ -605,7 +505,7 @@ private struct InboxHeaderDriver: UIViewControllerRepresentable {
         controller.content = content
         if case .thread(let id) = content, let buttons, let header {
             header.setBar(
-                .init(owner: ObjectIdentifier(controller), first: buttons.first, second: buttons.second, title: title),
+                .init(owner: ObjectIdentifier(controller), first: buttons.first, second: buttons.second),
                 for: id,
                 transaction: context.transaction
             )

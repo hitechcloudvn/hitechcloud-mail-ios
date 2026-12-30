@@ -139,6 +139,12 @@ struct RegularSplitView: View {
         // The iPad's Inbox is the account's. If the merged Inbox on the cover opened a
         // thread from another account, keep that list available to the reader on arrival.
         .onAppear {
+            // The phone's layout merges All inboxes into its Inbox; here it is a list of its own.
+            if list == .inbox, app.showsEveryAccount, app.isInboxMerged {
+                let thread = navigation.inboxThread
+                navigation.list = .listing(.allInboxes)
+                navigation.readerThread = thread
+            }
             if list != .inbox || navigation.readerThread?.account == nil || navigation.readerThread?.account == app.accountID {
                 app.inboxMergesAccounts = false
             }

@@ -31,7 +31,6 @@ struct LoadingRows: View {
                 }
                 LoadingBar(width: Self.subjects[index % Self.subjects.count], height: 11)
                 LoadingBar(height: 9)
-                LoadingBar(height: 9)
                     .padding(.trailing, Self.lastLines[index % Self.lastLines.count])
             }
             .padding(.top, 3)

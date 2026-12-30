@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The kit's Toast, floating over the tab bar: an icon, a sentence in Subhead Medium and
+/// The kit's Toast, floating at the foot of the window: an icon, a sentence in Subhead Medium and
 /// at most one action, a 44pt target in the accent (Undo). While its action has a time
 /// (Undo send), a bar along its foot runs out with it.
 struct ToastView: View {

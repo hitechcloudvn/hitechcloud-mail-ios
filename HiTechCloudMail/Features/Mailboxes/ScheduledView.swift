@@ -8,12 +8,14 @@ struct ScheduledView: View {
     let list: ScheduledList
     @Environment(AppModel.self) private var app
     @Environment(\.listInset) private var listInset
+    @Environment(\.isPhoneLayout) private var isPhoneLayout
     /// The message whose time is being changed.
     @State private var changing: ScheduledItem?
 
     var body: some View {
         let items = app.scheduled(in: list)
         ScrollView {
+            if isPhoneLayout { PhoneListTitle(title: Text("Scheduled")) }
             if items.isEmpty {
                 EmptyScheduledView()
                     .containerRelativeFrame(.vertical) { height, _ in height * 0.6 }
@@ -44,7 +46,6 @@ struct ScheduledView: View {
             await app.loadScheduledPreviews(list, again: true)
             return nil
         }
-        .clearsTabBar()
         .scrollEdgeEffectStyle(.soft, for: .bottom)
         .scrolledBarBlur()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -52,14 +53,17 @@ struct ScheduledView: View {
         .navigationTitle(Text("Scheduled"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .principal) {
-                NavTitle(title: Text("Scheduled"))
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    app.isSearching = true
-                } label: {
-                    Label { Text("Search") } icon: { Icon(.search) }
+            // The phone's bar is the search bar (`PhoneHeaderRow`).
+            if !isPhoneLayout {
+                ToolbarItem(placement: .principal) {
+                    NavTitle(title: Text("Scheduled"))
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        app.isSearching = true
+                    } label: {
+                        Label { Text("Search") } icon: { Icon(.search) }
+                    }
                 }
             }
         }

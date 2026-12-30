@@ -85,14 +85,9 @@ struct ComposeView: View {
             VStack(spacing: 0) {
                 FormattingBar(
                     editor: editor,
-                    hasAttachments: !composer.files.isEmpty || !composer.kept.isEmpty,
-                    isSchedulingLater: isSchedulingLater,
                     showsTemplates: templates.isShown,
-                    attachPhotos: { isPickingPhotos = true },
-                    attachFiles: { isImportingFiles = true },
                     templates: toggleTemplates,
-                    link: startLink,
-                    sendLater: { focus = nil; editor.blur(); isSchedulingLater = true }
+                    link: startLink
                 )
                 .overlay(alignment: .top) { templatesToast }
                 templatesPanel
@@ -324,8 +319,11 @@ struct ComposeView: View {
                 .hitechcloudmailText(.headline)
                 .foregroundStyle(Color.textPrimary)
                 .lineLimit(1)
-                .frame(maxWidth: .infinity)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.leading, 4)
                 .accessibilityAddTraits(.isHeader)
+            attach
             Button {
                 focus = nil
                 Task { await app.send(composer) }
@@ -347,10 +345,56 @@ struct ComposeView: View {
             .disabled(composer.isSending)
             .keyboardShortcut(.return, modifiers: .command)
             .accessibilityLabel(Text("Send"))
+            more
         }
         .padding(.horizontal, 16)
         .padding(.top, 20)
         .padding(.bottom, 12)
+    }
+
+    /// Photos or files, in the accent once there are any.
+    private var attach: some View {
+        Menu {
+            Button { isPickingPhotos = true } label: {
+                Label { Text("Photos") } icon: { Icon(.image) }
+            }
+            Button { isImportingFiles = true } label: {
+                Label { Text("Files") } icon: { Icon(.file) }
+            }
+        } label: {
+            ChromeIcon(icon: .clip, color: composer.files.isEmpty && composer.kept.isEmpty ? .textPrimary : .accent)
+        }
+        .buttonStyle(.plain)
+        .chromeGlass()
+        .accessibilityLabel(Text("Attach"))
+    }
+
+    private var more: some View {
+        Menu {
+            Button {
+                focus = nil
+                editor.blur()
+                isSchedulingLater = true
+            } label: {
+                Label { Text("Send later") } icon: { Icon(.clock) }
+            }
+            .disabled(composer.isSending)
+            if composer.isWritten {
+                Button(action: saveAsTemplate) {
+                    Label { Text("Save as template") } icon: { Icon(.fileText) }
+                }
+            }
+            Divider()
+            Button(role: .destructive) { app.discard(composer) } label: {
+                Label { Text("Delete draft") } icon: { Icon(.trash) }
+            }
+            .disabled(composer.isSending)
+        } label: {
+            ChromeIcon(icon: .more)
+        }
+        .buttonStyle(.plain)
+        .chromeGlass()
+        .accessibilityLabel(Text("More"))
     }
 
     /// An arrow on the line between Cc and Bcc hides the two again, as on the Mac; only

@@ -3,8 +3,8 @@ import UIKit
 
 /// Shows and hides the system tab bar on the layouts that have it (`DuoSplitView`), around a
 /// selection's actions, which take its place: the bar slides down past the screen edge and
-/// back up on a spring; a cross-fade with Reduce Motion. The phone has a bar of its own
-/// (`PhoneTabBar`).
+/// back up on a spring; a cross-fade with Reduce Motion. The phone has no
+/// tabs (`PhoneRootView`).
 ///
 /// The bar moves by its bounds' origin, never its `transform`: UIKit lays the bar out by
 /// its frame at times of its own (as it minimizes or expands), and a frame set under a
@@ -114,11 +114,6 @@ enum TabBarSlide {
         return nil
     }
 
-    /// `navigation` is the stack of the tab on screen (not a sheet's, not another tab's).
-    static func isSelectedTab(_ navigation: UINavigationController) -> Bool {
-        tabBarController()?.selectedViewController?.isAncestor(of: navigation) == true
-    }
-
     /// Moves the bar frame by frame on a critically damped spring. The Liquid Glass bar
     /// draws from the view's current values, not from a running Core Animation animation:
     /// a `UIView.animate` leaves it standing still.
@@ -179,16 +174,5 @@ private extension UIView {
     var slideOffset: CGFloat {
         get { -bounds.origin.y }
         set { bounds.origin.y = -newValue }
-    }
-}
-
-private extension UIViewController {
-    func isAncestor(of controller: UIViewController) -> Bool {
-        var current: UIViewController? = controller
-        while let candidate = current {
-            if candidate === self { return true }
-            current = candidate.parent
-        }
-        return false
     }
 }

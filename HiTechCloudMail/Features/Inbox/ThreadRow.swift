@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// The kit's Thread Row: avatar, who it names (`RowPeople`), count and label, time, then the subject on its
-/// own line and two lines of the latest message (Subject=Own line), or the subject and the
+/// The kit's Thread Row: the sender's picture, who it names (`RowPeople`), count and label, and
+/// the time, then the subject on its own line and a line of the latest message (Subject=Own line), or the subject and the
 /// start of the message side by side on one line (Subject=Beside), as Settings › Appearance
-/// › Subject on its own line says.
+/// › Subject on its own line says; the star at the end of the last line. An unread thread has
+/// its sender, subject and time in heavier type, the time in the accent.
 struct ThreadRow: View {
     let thread: MailThread
     @Environment(AppModel.self) private var app
@@ -26,6 +27,8 @@ struct ThreadRow: View {
     /// A search result shows the mailbox it is in (`MailThread.place`) in the label's
     /// place, when that is not the inbox, as the Mac's search does.
     var showsPlace = false
+    /// The star at its end; off where the mail is only looked at.
+    var showsStar = true
     /// In a list beside the thread (iPad, Duo): the thread shown there; nil on the iPhone.
     @Environment(\.selectedThread) private var selectedThread
     /// While threads are being selected: whether this one is (`SelectingRow`); nil otherwise.
@@ -34,21 +37,12 @@ struct ThreadRow: View {
     @Environment(\.listsEveryAccount) private var listsEveryAccount
     @AppStorage(ListLook.accountColorsKey) private var accountColors = ListLook.accountColorsByDefault
 
+    /// Starts selecting with this thread (a tap on the picture); nil where rows are not picked.
+    @Environment(\.picksThread) private var picks
+
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            if let check {
-                // Centred on the avatar beside it.
-                SelectionCheck(isOn: check)
-                    .padding(.top, (Self.avatarSize - SelectionCheck.size) / 2)
-                    .transition(.move(edge: .leading).combined(with: .opacity))
-            }
-            if let people {
-                RowFaces(people: people, thread: thread, ownCopies: ownCopies, size: Self.avatarSize)
-            } else if let sender = namedSender {
-                SenderAvatar(person: sender, authenticity: thread.authenticity, ownCopy: ownCopies, size: Self.avatarSize)
-            } else if let placeholder {
-                AvatarView(person: placeholder, size: Self.avatarSize)
-            }
+            picture
             VStack(alignment: .leading, spacing: 2) {
                 // The pill is left out where the row is too narrow for it (a list beside
                 // the thread on an iPhone Duo, a Split View half), rather than squeezed.
@@ -62,7 +56,8 @@ struct ThreadRow: View {
                         attachment
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    snippet.lineLimit(2)
+                    snippet
+                        .padding(.trailing, starRoom)
                 } else {
                     HStack(spacing: 6) {
                         subject
@@ -70,26 +65,24 @@ struct ThreadRow: View {
                             .frame(maxWidth: 200, alignment: .leading)
                             .fixedSize(horizontal: true, vertical: false)
                         attachment
-                        snippet.lineLimit(1)
+                        snippet
                     }
+                    .padding(.trailing, starRoom)
+                }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if showsStar {
+                    star
+                        // Its glyph ends where the time does, level with the last line.
+                        .offset(x: Self.starOverhang, y: Self.starOverhang)
                 }
             }
         }
-        .padding(.leading, 20)
-        .padding(.trailing, 20)
+        .padding(.horizontal, 20)
         .padding(.vertical, 12)
         .background {
             if check == true || (selectedThread != nil && selectedThread == thread.id) {
                 RoundedRectangle(cornerRadius: 16).fill(Color.surfaceSelected)
-            }
-        }
-        .overlay(alignment: .topLeading) {
-            if thread.isUnread {
-                Circle()
-                    .fill(Color.accent)
-                    .frame(width: 7, height: 7)
-                    .offset(x: 7, y: 29)
-                    .accessibilityHidden(true)
             }
         }
         .overlay(alignment: .leading) { accountStripe }
@@ -97,9 +90,81 @@ struct ThreadRow: View {
         .accessibilityElement(children: .combine)
         .accessibilityValue(thread.isUnread ? Text("Unread") : Text(verbatim: ""))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityActions {
+            if check == nil {
+                if showsStar { Button(thread.isStarred ? "Remove star" : "Star", action: toggleStar) }
+                if let picks { Button("Select") { picks(thread.id) } }
+            }
+        }
     }
 
+    // MARK: The picture
+
+    /// The sender's picture, or the check over a picked thread. A tap on it picks the thread;
+    /// while threads are being picked, the whole row does.
+    private var picture: some View {
+        ZStack {
+            if check == true {
+                SelectionCheck(size: Self.avatarSize)
+                    .transition(.scale(scale: 0.8).combined(with: .opacity))
+            } else {
+                avatar
+                    .transition(.opacity)
+            }
+        }
+        .overlay {
+            if let picks, check == nil {
+                Button { picks(thread.id) } label: {
+                    Color.clear.contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .padding(-Self.pictureReach)
+                // The row has it as an action.
+                .accessibilityHidden(true)
+            }
+        }
+    }
+
+    @ViewBuilder private var avatar: some View {
+        if let people {
+            RowFaces(people: people, thread: thread, ownCopies: ownCopies, size: Self.avatarSize)
+        } else if let sender = namedSender {
+            SenderAvatar(person: sender, authenticity: thread.authenticity, ownCopy: ownCopies, size: Self.avatarSize)
+        } else if let placeholder {
+            AvatarView(person: placeholder, size: Self.avatarSize)
+        }
+    }
+
+    // MARK: The star
+
+    /// At the end of the last line, amber when starred: a 44 pt target.
+    private var star: some View {
+        Button(action: toggleStar) {
+            Icon(thread.isStarred ? .starFill : .star, size: Self.starSize)
+                .foregroundStyle(thread.isStarred ? Color.accentAmber : Color.textTertiary)
+                .frame(width: 44, height: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        // While threads are being picked, a tap anywhere on the row picks it.
+        .allowsHitTesting(check == nil)
+        // The row has it as an action.
+        .accessibilityHidden(true)
+    }
+
+    private func toggleStar() {
+        Task { await app.toggleStar(thread.id) }
+    }
+
+    private static let starSize: CGFloat = 20
+    /// The target around the glyph.
+    private static let starOverhang: CGFloat = (44 - starSize) / 2
+    /// What the last line leaves for the star.
+    private var starRoom: CGFloat { showsStar ? Self.starSize + 12 : 0 }
+
     private static let avatarSize: CGFloat = 40
+    /// How far past the picture a tap still picks.
+    private static let pictureReach: CGFloat = 6
     /// The account colour at the row's left edge: narrower than the Mac's 4, beside the
     /// iPhone's edge.
     private static let accountStripeWidth: CGFloat = 3
@@ -144,8 +209,8 @@ struct ThreadRow: View {
             }
             Spacer(minLength: 4)
             Text(verbatim: time ?? MailDate.short(thread.snoozedUntil ?? thread.date))
-                .hitechcloudmailText(.footnote)
-                .foregroundStyle(Color.textTertiary)
+                .hitechcloudmailText(thread.isUnread ? .footnoteSemibold : .footnote)
+                .foregroundStyle(thread.isUnread ? Color.accent : Color.textTertiary)
         }
     }
 
@@ -155,7 +220,7 @@ struct ThreadRow: View {
         let more = people?.more ?? 0
         let shown = people?.names(me: String(localized: "Me")) ?? senderName
         Text(verbatim: shown)
-            .hitechcloudmailText(.sender)
+            .hitechcloudmailText(thread.isUnread ? .sender : .senderRead)
             .foregroundStyle(Color.textPrimary)
             .lineLimit(1)
             .accessibilityLabel(more > 0 ? Text("\(shown) and \(more) more") : Text(verbatim: shown))
@@ -182,7 +247,7 @@ struct ThreadRow: View {
 
     private var subject: some View {
         Text(verbatim: thread.shownSubject)
-            .hitechcloudmailText(.subheadMedium)
+            .hitechcloudmailText(thread.isUnread ? .subheadSemibold : .subhead)
             .foregroundStyle(Color.textPrimary)
             .lineLimit(1)
     }
@@ -200,6 +265,7 @@ struct ThreadRow: View {
         Text(verbatim: inDrafts ? DraftPreview.ownPart(thread.snippet) : thread.snippet)
             .hitechcloudmailText(.subhead)
             .foregroundStyle(Color.textTertiary)
+            .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 
