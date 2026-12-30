@@ -37,7 +37,7 @@ xcodegen                        # HiTechCloudMail.xcodeproj, from project.yml
 open HiTechCloudMail.xcodeproj
 ```
 
-Run the `HiTechCloud Mail` scheme on an iOS 26 simulator. The app runs on built-in sample mail; add the launch argument
+Run the `HiTechCloudMail` scheme on an iOS 26 simulator. The app runs on built-in sample mail; add the launch argument
 `-SignedIn YES` to start on the inbox. Run `xcodegen` again after adding, moving or removing files: the project is
 generated and never committed. Never commit a client id, a secret or a token.
 
@@ -108,7 +108,7 @@ Reproduce the bug before you fix it, ideally with a test that fails. Then fix it
 Tests run the real code; a copy of the logic inside a test proves nothing about the app.
 
 ```sh
-xcodebuild -project HiTechCloudMail.xcodeproj -scheme HiTechCloud Mail \
+xcodebuild -project HiTechCloudMail.xcodeproj -scheme HiTechCloudMail \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' test
 ```
 

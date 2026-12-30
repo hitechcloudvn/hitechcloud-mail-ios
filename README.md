@@ -8,6 +8,8 @@ An email app for iPhone and iPad written in Swift 6 and SwiftUI. It reads Gmail,
 
 **Showcase**: [features, flow, components](docs/presentation/SHOWCASE.md) · **Overview deck**: [PowerPoint](docs/presentation/hitechcloud-mail-ios-en.pptx), [PDF](docs/presentation/hitechcloud-mail-ios-en.pdf)
 
+**Full documentation, in Vietnamese**: [index and guides](docs/vi/README.md) · [108-slide deck](docs/presentation/hitechcloud-mail-ios-day-du-vi.pdf) · [catalog](docs/presentation/hitechcloud-mail-ios-catalog-vi.pdf) · [handbook](docs/presentation/hitechcloud-mail-ios-so-tay-ky-thuat-vi.pdf)
+
 <p align="center"><img src="docs/presentation/images/features-en.png" alt="In daily use: Inbox categories; Readable threads; Snooze; S/MIME and OpenPGP; Filters; 26 languages"></p>
 
 <p align="center">

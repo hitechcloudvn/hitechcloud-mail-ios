@@ -8,6 +8,8 @@
 
 **Showcase**: [tính năng, luồng xử lý, thành phần](docs/presentation/SHOWCASE.vi.md) · **Bài giới thiệu**: [PowerPoint](docs/presentation/hitechcloud-mail-ios-vi.pptx), [PDF](docs/presentation/hitechcloud-mail-ios-vi.pdf)
 
+**Tài liệu đầy đủ**: [mục lục và hướng dẫn](docs/vi/README.md) · [bài trình bày 108 trang](docs/presentation/hitechcloud-mail-ios-day-du-vi.pdf) ([PowerPoint](docs/presentation/hitechcloud-mail-ios-day-du-vi.pptx)) · [catalog](docs/presentation/hitechcloud-mail-ios-catalog-vi.pdf) · [sổ tay kỹ thuật](docs/presentation/hitechcloud-mail-ios-so-tay-ky-thuat-vi.pdf)
+
 <p align="center"><img src="docs/presentation/images/features-vi.png" alt="Dùng hằng ngày: Nhóm hộp thư; Cuộc trò chuyện dễ đọc; Tạm ẩn; S/MIME và OpenPGP; Bộ lọc; 26 ngôn ngữ"></p>
 
 <p align="center">
@@ -28,7 +30,7 @@
 
 - **Mọi tài khoản một nơi.** Gmail, Microsoft, JMAP và mọi địa chỉ có IMAP, SMTP. Tạm tắt tài khoản chưa cần; mở được hộp thư dùng chung của Microsoft.
 - **Mọi thứ trong tầm tay.** Thanh tìm kiếm ở đầu mỗi danh sách; hộp thư, tài khoản, nhãn và Cài đặt trong ngăn kéo bên trái; nút Soạn thư nổi ở góc dưới bên phải.
-- **Hộp thư đến chia nhóm.** Cá nhân, Thông báo và Bản tin, hoặc Quan trọng và Khác, bật cho từng tài khoản khi bạn muốn.
+- **Hộp thư đến chia nhóm.** Người, Thông báo và Bản tin, hoặc Quan trọng và Khác, bật cho từng tài khoản khi bạn muốn.
 - **Người gửi đã xác minh.** Logo thương hiệu (BIMI) kèm dấu xác minh khi chứng chỉ khẳng định logo là của họ. Kiểm tra chữ ký S/MIME, OpenPGP; ký và mã hoá bằng chứng chỉ của bạn.
 - **Người gác cổng.** Thư đầu tiên từ người lạ chờ bạn nhận hoặc chặn, không thông báo.
 - **Một chạm là xong.** Xong, Xoá và Đánh dấu chưa đọc ở đầu cuộc trò chuyện, Tạm ẩn trong menu Thêm; Trả lời, Trả lời tất cả và Chuyển tiếp ở cuối. Trong danh sách, chạm ngôi sao, vuốt, hoặc chạm ảnh người gửi để chọn nhiều thư.
