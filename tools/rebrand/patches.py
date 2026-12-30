@@ -172,7 +172,7 @@ def ios(root: Path):
     edit(root, yml, r"^(\s*)DEVELOPMENT_TEAM: \w+$", r'\1DEVELOPMENT_TEAM: ""', regex=True,
          optional=True)
     # The engine: HiTechCloud's release of the core.
-    edit(root, yml, r"^(\s*exactVersion:) 0\.1\.132$", r"\1 0.1.140-hitechcloud.1", regex=True,
+    edit(root, yml, r"^(\s*exactVersion:) 0\.1\.132$", r"\1 0.1.142-hitechcloud.1", regex=True,
          optional=True)
     edit(root, yml, "INFOPLIST_KEY_CFBundleDisplayName: HiTechCloudMail\n",
          'INFOPLIST_KEY_CFBundleDisplayName: "HiTechCloud Mail"\n')

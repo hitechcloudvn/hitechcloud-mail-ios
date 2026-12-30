@@ -37,7 +37,7 @@ Upstream base: nimbra-mail/ios at commit `184220a2415ebb8779e379125128e759f531a4
    password.
 6. The engine is HiTechCloud's release of the core: Swift package
    https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core, exact version
-   0.1.140-hitechcloud.1 (`HiTechCloudMailCore`).
+   0.1.142-hitechcloud.1 (`HiTechCloudMailCore`).
 7. CI builds and tests on GitHub's macOS runners; `.github/workflows/release.yml` publishes an
    UNSIGNED IPA for each `v*-hitechcloud.*` tag. Upstream's signing, TestFlight and
    over-the-air steps need HiTechCloud's own Apple Developer account.
@@ -48,7 +48,7 @@ Upstream base: nimbra-mail/ios at commit `184220a2415ebb8779e379125128e759f531a4
 
 1. **Verified brands.** A blue check beside a sender whose logo a Verified Mark Certificate
    proves to be theirs, and whose it is in the message's details. It needs HiTechCloud's core
-   `0.1.140-hitechcloud.1`.
+   `0.1.142-hitechcloud.1`.
 
 ## Following upstream
 
