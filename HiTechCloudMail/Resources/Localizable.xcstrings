@@ -42649,6 +42649,167 @@
         }
       }
     },
+    "Certificate subject" : {
+      "comment" : "Whose a certificate is: the label before its name and addresses.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Držitel"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indehaver"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inhaber"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Κάτοχος"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subject"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titular"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haltija"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titulaire"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tulajdonos"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titolare"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有者"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "소유자"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Innehaver"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Houder"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Właściciel"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titular"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titular"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titular"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Владелец"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zotëruesi"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Innehavare"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sahibi"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Власник"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chủ thể"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "持有者"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "持有者"
+          }
+        }
+      }
+    },
     "Change time" : {
       "comment" : "In a scheduled message's menu, and the title of the sheet it opens.",
       "localizations" : {
@@ -121364,6 +121525,161 @@
         }
       }
     },
+    "Gmail and Google Workspace. Sign in with your HiTechCloud ID, then allow access on Google’s page." : {
+      "comment" : "Shown by AddAccountView.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gmail a Google Workspace. Přihlaste se svým HiTechCloud ID a pak povolte přístup na stránce společnosti Google."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gmail og Google Workspace. Log ind med dit HiTechCloud ID, og giv derefter adgang på Googles side."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gmail und Google Workspace. Melde dich mit deiner HiTechCloud ID an und erlaube dann den Zugriff auf der Seite von Google."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gmail και Google Workspace. Συνδεθείτε με το HiTechCloud ID σας και μετά επιτρέψτε την πρόσβαση στη σελίδα της Google."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gmail y Google Workspace. Inicia sesión con tu HiTechCloud ID y luego permite el acceso en la página de Google."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gmail ja Google Workspace. Kirjaudu HiTechCloud ID:lläsi ja salli sitten käyttö Googlen sivulla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gmail et Google Workspace. Connectez-vous avec votre HiTechCloud ID, puis autorisez l’accès sur la page de Google."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gmail és Google Workspace. Jelentkezz be a HiTechCloud ID-vel, majd engedélyezd a hozzáférést a Google oldalán."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gmail e Google Workspace. Accedi con il tuo HiTechCloud ID, poi consenti l’accesso sulla pagina di Google."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GmailとGoogle Workspace。HiTechCloud ID でログインし、Google のページでアクセスを許可します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gmail 및 Google Workspace. HiTechCloud ID로 로그인한 다음 Google 페이지에서 접근을 허용하세요."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gmail og Google Workspace. Logg inn med HiTechCloud ID, og gi deretter tilgang på siden til Google."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gmail en Google Workspace. Log in met je HiTechCloud ID en geef daarna toegang op de pagina van Google."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gmail i Google Workspace. Zaloguj się za pomocą HiTechCloud ID, a potem zezwól na dostęp na stronie Google."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gmail e Google Workspace. Entre com seu HiTechCloud ID e depois permita o acesso na página do Google."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gmail e Google Workspace. Inicie sessão com o seu HiTechCloud ID e depois permita o acesso na página da Google."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gmail și Google Workspace. Conectează-te cu HiTechCloud ID, apoi permite accesul pe pagina Google."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gmail и Google Workspace. Войдите с помощью HiTechCloud ID, затем разрешите доступ на странице Google."
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gmail dhe Google Workspace. Hyr me HiTechCloud ID tënd, pastaj lejo qasjen në faqen e Google."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gmail och Google Workspace. Logga in med ditt HiTechCloud ID och tillåt sedan åtkomst på sidan från Google."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gmail ve Google Workspace. HiTechCloud ID ile oturum açın, ardından Google sayfasında erişime izin verin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gmail і Google Workspace. Увійдіть за допомогою HiTechCloud ID, а потім дозвольте доступ на сторінці Google."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gmail và Google Workspace. Đăng nhập bằng HiTechCloud ID, rồi cho phép truy cập trên trang của Google."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gmail 和 Google Workspace。使用你的 HiTechCloud ID 登录，然后在 Google 页面上允许访问。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gmail 和 Google Workspace。使用你的 HiTechCloud ID 登入，然後在 Google 頁面上允許存取。"
+          }
+        }
+      }
+    },
     "Gmail and Google Workspace. You sign in on Google’s page." : {
       "comment" : "Shown by AddAccountView.",
       "localizations" : {
@@ -173136,6 +173452,161 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Outlook.com、Hotmail 和 Microsoft 365。在 Microsoft 的頁面上登入。"
+          }
+        }
+      }
+    },
+    "Outlook.com, Hotmail and Microsoft 365. Sign in with your HiTechCloud ID, then allow access on Microsoft’s page." : {
+      "comment" : "Shown by AddAccountView.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outlook.com, Hotmail a Microsoft 365. Přihlaste se svým HiTechCloud ID a pak povolte přístup na stránce společnosti Microsoft."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outlook.com, Hotmail og Microsoft 365. Log ind med dit HiTechCloud ID, og giv derefter adgang på Microsofts side."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outlook.com, Hotmail und Microsoft 365. Melde dich mit deiner HiTechCloud ID an und erlaube dann den Zugriff auf der Seite von Microsoft."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outlook.com, Hotmail και Microsoft 365. Συνδεθείτε με το HiTechCloud ID σας και μετά επιτρέψτε την πρόσβαση στη σελίδα της Microsoft."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outlook.com, Hotmail y Microsoft 365. Inicia sesión con tu HiTechCloud ID y luego permite el acceso en la página de Microsoft."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outlook.com, Hotmail ja Microsoft 365. Kirjaudu HiTechCloud ID:lläsi ja salli sitten käyttö Microsoftn sivulla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outlook.com, Hotmail et Microsoft 365. Connectez-vous avec votre HiTechCloud ID, puis autorisez l’accès sur la page de Microsoft."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outlook.com, Hotmail és Microsoft 365. Jelentkezz be a HiTechCloud ID-vel, majd engedélyezd a hozzáférést a Microsoft oldalán."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outlook.com, Hotmail e Microsoft 365. Accedi con il tuo HiTechCloud ID, poi consenti l’accesso sulla pagina di Microsoft."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outlook.com、Hotmail、Microsoft 365。HiTechCloud ID でログインし、Microsoft のページでアクセスを許可します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outlook.com, Hotmail 및 Microsoft 365. HiTechCloud ID로 로그인한 다음 Microsoft 페이지에서 접근을 허용하세요."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outlook.com, Hotmail og Microsoft 365. Logg inn med HiTechCloud ID, og gi deretter tilgang på siden til Microsoft."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outlook.com, Hotmail en Microsoft 365. Log in met je HiTechCloud ID en geef daarna toegang op de pagina van Microsoft."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outlook.com, Hotmail i Microsoft 365. Zaloguj się za pomocą HiTechCloud ID, a potem zezwól na dostęp na stronie Microsoft."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outlook.com, Hotmail e Microsoft 365. Entre com seu HiTechCloud ID e depois permita o acesso na página do Microsoft."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outlook.com, Hotmail e Microsoft 365. Inicie sessão com o seu HiTechCloud ID e depois permita o acesso na página da Microsoft."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outlook.com, Hotmail și Microsoft 365. Conectează-te cu HiTechCloud ID, apoi permite accesul pe pagina Microsoft."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outlook.com, Hotmail и Microsoft 365. Войдите с помощью HiTechCloud ID, затем разрешите доступ на странице Microsoft."
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outlook.com, Hotmail dhe Microsoft 365. Hyr me HiTechCloud ID tënd, pastaj lejo qasjen në faqen e Microsoft."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outlook.com, Hotmail och Microsoft 365. Logga in med ditt HiTechCloud ID och tillåt sedan åtkomst på sidan från Microsoft."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outlook.com, Hotmail ve Microsoft 365. HiTechCloud ID ile oturum açın, ardından Microsoft sayfasında erişime izin verin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outlook.com, Hotmail і Microsoft 365. Увійдіть за допомогою HiTechCloud ID, а потім дозвольте доступ на сторінці Microsoft."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outlook.com, Hotmail và Microsoft 365. Đăng nhập bằng HiTechCloud ID, rồi cho phép truy cập trên trang của Microsoft."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outlook.com、Hotmail 和 Microsoft 365。使用你的 HiTechCloud ID 登录，然后在 Microsoft 页面上允许访问。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outlook.com、Hotmail 和 Microsoft 365。使用你的 HiTechCloud ID 登入，然後在 Microsoft 頁面上允許存取。"
           }
         }
       }
