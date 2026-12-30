@@ -4,14 +4,17 @@ import Security
 /// The Keychain the app and its Notification Service Extension share: the app's own access
 /// group, `$(AppIdentifierPrefix)vn.hitechcloud.mail` (both targets' `keychain-access-groups`
 /// entitlement, read from Info.plist's `HiTechCloudMailKeychainGroup`). The app's items were always
-/// there, so none moves.
+/// there, so none moves. A copy re-signed by someone else uses a group of theirs (`Signing`).
 nonisolated enum SharedKeychain {
-    /// Nil in a build without the key (its default group is then the app's own).
-    static let accessGroup: String? = {
+    /// Nil in a build without the key, and in a re-signed copy with no group it can name (its
+    /// default group is then the app's own).
+    static let accessGroup = Signing.keychainGroup(builtIn, profile: Signing.profile, opens: Signing.opensKeychain)
+
+    private static var builtIn: String? {
         guard let group = Bundle.main.object(forInfoDictionaryKey: "HiTechCloudMailKeychainGroup") as? String,
               !group.isEmpty, !group.contains("$(") else { return nil }
         return group
-    }()
+    }
 
     /// A generic password, on this device only, never synchronized.
     static func query(service: String, account: String, accessGroup: String?) -> [String: Any] {
