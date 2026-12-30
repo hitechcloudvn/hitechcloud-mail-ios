@@ -151,7 +151,7 @@ extension SecurityCertificate {
     /// What a certificate says of itself.
     var facts: [Fact] {
         [
-            Fact(label: "Subject", value: owner, id: 0),
+            Fact(label: "Certificate subject", value: owner, id: 0),
             Fact(label: "Issued by", value: issuer, id: 1),
             Fact(label: "Valid until", value: OpenPgpKey.day(expiresMs), id: 2),
         ]

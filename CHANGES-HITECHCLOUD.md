@@ -32,9 +32,9 @@ Upstream base: nimbra-mail/ios at commit `184220a2415ebb8779e379125128e759f531a4
    build given a key (none is).
    Google and Microsoft sign-in carry no client id: HiTechCloud embeds no Google or
    Microsoft OAuth client (the redirect scheme `msauth.vn.hitechcloud.mail` stays, unused).
-   Signing in to Gmail and Outlook is meant to go through HiTechCloud's IAM, which has no
-   flow for this app yet; until then those accounts are added with IMAP/SMTP and an app
-   password.
+   Gmail and Outlook sign in through HiTechCloud ID (IAM), which holds the sign-in with the
+   provider and works once HiTechCloud has turned it on at its server; until then Gmail is
+   added with IMAP/SMTP and an app password.
 6. The engine is HiTechCloud's release of the core: Swift package
    https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core, exact version
    0.1.142-hitechcloud.1 (`HiTechCloudMailCore`).

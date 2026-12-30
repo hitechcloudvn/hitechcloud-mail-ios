@@ -1,0 +1,41 @@
+name: Screenshots
+
+# Pictures of the app on its sample mail, for the README and the store: run it by hand, or change
+# scripts/screenshots.sh in a pull request. They come as the run's "screenshots" artifact.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: [scripts/screenshots.sh, .github/workflows/screenshots.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    name: Take the screenshots
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1
+        with:
+          xcode-version: latest-stable
+      - name: Generate the project
+        run: |
+          brew install xcodegen
+          xcodegen
+      - name: Build and take the screenshots
+        run: |
+          set -o pipefail
+          DEVICE=$(xcrun simctl list devices available | grep -oE 'iPhone 1[7-9] Pro \([0-9A-F-]{36}\)' | head -1 | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$DEVICE"
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcodebuild -project HiTechCloudMail.xcodeproj -scheme HiTechCloudMail -configuration Debug \
+            -destination "id=$DEVICE" -derivedDataPath build CODE_SIGN_IDENTITY=- build | tail -20
+          scripts/screenshots.sh build/Build/Products/Debug-iphonesimulator/HiTechCloudMail.app screenshots
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: screenshots
+          path: screenshots
+          if-no-files-found: ignore
