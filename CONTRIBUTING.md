@@ -100,7 +100,7 @@ line in `DevicePreferencesTests`. Something left out on purpose, such as state t
 - Doc comments say what a thing is for, in plain sentences, and the why goes in the commit message. Don't comment
   what the code already says.
 
-[CLAUDE.md](CLAUDE.md) has the full list of rules.
+[Architecture](docs/architecture.md) has the layers and the rules between them.
 
 ## Testing
 

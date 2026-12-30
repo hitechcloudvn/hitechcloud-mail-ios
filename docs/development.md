@@ -25,6 +25,8 @@ The mail engine, [hitechcloud-mail-core](https://github.com/hitechcloudvn/hitech
 
 ## Sign-in
 
+Without client ids of your own (the case for HiTechCloud's releases), Google and Microsoft sign in through HiTechCloud ID (`iam.hitechcloud.vn`): it holds the sign-in with the provider and gives the app short-lived access. That works once HiTechCloud has turned it on at its server. With client ids of your own:
+
 Google and Microsoft sign in on their own pages (OAuth with PKCE, in the system's sign-in sheet), with the app's own client ids. They are public (an iOS client has no secret) but not in the repo: copy the example and fill it in.
 
 ```sh
@@ -34,7 +36,7 @@ cp Config/OAuth.example.xcconfig Config/OAuth.xcconfig   # gitignored
 - **Google**: Google Cloud console › APIs & Services › Credentials › an **iOS** OAuth client for the bundle id `vn.hitechcloud.mail`. Set `GOOGLE_IOS_CLIENT_ID` to its Client ID and `GOOGLE_REVERSED_CLIENT_ID` to its iOS URL scheme (the id reversed, `com.googleusercontent.apps.…`).
 - **Microsoft**: Azure portal › App registrations › HiTechCloud Mail › Authentication › add the mobile redirect URI `msauth.vn.hitechcloud.mail://auth`. Set `MICROSOFT_CLIENT_ID` to the Application (client) ID.
 
-Run `xcodegen` and build again after changing it. A value left empty (or a build without the file) keeps that button, which then says sign-in isn't set up in this build. The sign-in sheet is ephemeral: it neither reads nor leaves the browser's cookies, so each account is the one you sign in to on the page.
+Run `xcodegen` and build again after changing it. A value left empty (or a build without the file) makes that button sign in through HiTechCloud ID. The sign-in sheet is ephemeral: it neither reads nor leaves the browser's cookies, so each account is the one you sign in to on the page.
 
 ## Push
 
