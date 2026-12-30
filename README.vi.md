@@ -1,38 +1,28 @@
-<div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/icon-dark.png" />
-    <img src=".github/assets/icon-light.png" alt="HiTechCloud Mail" width="128" height="128" />
-  </picture>
+<p align="center"><img src="docs/presentation/images/banner-vi.png" alt="HiTechCloud Mail cho iPhone và iPad: Ứng dụng thư SwiftUI cho iOS 26, thư và phiên đăng nhập nằm trên máy"></p>
 
-  <h1>HiTechCloud Mail cho iOS</h1>
+# HiTechCloud Mail cho iPhone và iPad
 
-  <p><a href="README.md">English</a> · <strong>Tiếng Việt</strong></p>
+[English](README.md) · **Tiếng Việt**
 
-  <p><strong>Thư nhanh tức thì. Không thừa thứ gì.</strong></p>
+Ứng dụng email cho iPhone và iPad, viết bằng Swift 6 và SwiftUI. Ứng dụng đọc tài khoản Gmail, Microsoft, JMAP, IMAP và SMTP trên cùng lõi Rust với HiTechCloud Mail trên máy tính. Phiên đăng nhập nằm trong Keychain, thư nằm trong kho mã hoá và không vào bản sao lưu. Dự án ở giai đoạn đầu, là bản chỉnh sửa của một dự án mã nguồn mở ghi trong NOTICE.
 
-  <p>
-    Ứng dụng thư cho iPhone và iPad, viết bằng SwiftUI với giao diện Liquid Glass.<br />
-    Hộp thư đến chia nhóm, tạm ẩn, chữ ký theo từng tài khoản, và thư nằm trên máy của bạn.
-  </p>
+**Showcase**: [tính năng, luồng xử lý, thành phần](docs/presentation/SHOWCASE.vi.md) · **Bài giới thiệu**: [PowerPoint](docs/presentation/hitechcloud-mail-ios-vi.pptx), [PDF](docs/presentation/hitechcloud-mail-ios-vi.pdf)
 
-  <p>
-    <a href="#tính-năng">Tính năng</a> ·
-    <a href="#tài-khoản">Tài khoản</a> ·
-    <a href="#cài-đặt">Cài đặt</a> ·
-    <a href="#quyền-riêng-tư">Quyền riêng tư</a> ·
-    <a href="docs/development.md">Phát triển</a> ·
-    <a href="https://support.hitechcloud.vn">Hỗ trợ</a>
-  </p>
-</div>
-
-> **HiTechCloud Mail cho iOS** là bản chỉnh sửa của một ứng dụng thư mã nguồn mở, do [HiTechCloud](https://hitechcloud.vn) đổi thương hiệu và phát hành theo cùng giấy phép GPL-3.0-or-later. Dự án gốc và tác giả được ghi trong [NOTICE](NOTICE), các thay đổi trong [CHANGES-HITECHCLOUD.md](CHANGES-HITECHCLOUD.md).
+<p align="center"><img src="docs/presentation/images/features-vi.png" alt="Dùng hằng ngày: Nhóm hộp thư; Cuộc trò chuyện dễ đọc; Tạm ẩn; S/MIME và OpenPGP; Bộ lọc; 26 ngôn ngữ"></p>
 
 <p align="center">
-  <img src=".github/assets/screens/vi-inbox-light.png" alt="Hộp thư đến, giao diện sáng" width="24%" />
-  <img src=".github/assets/screens/vi-thread-dark.png" alt="Một cuộc trò chuyện đã ký số, giao diện tối" width="24%" />
-  <img src=".github/assets/screens/vi-compose.png" alt="Soạn thư có tệp đính kèm" width="24%" />
-  <img src=".github/assets/screens/vi-security.png" alt="Ký số và mã hoá bằng S/MIME hoặc OpenPGP" width="24%" />
+<img src=".github/assets/screens/en-inbox-light.png" width="32%" alt="Hộp thư đến trên iPhone, giao diện sáng">
+<img src=".github/assets/screens/en-thread-dark.png" width="32%" alt="Một cuộc trò chuyện ở giao diện tối">
+<img src=".github/assets/screens/vi-inbox-light.png" width="32%" alt="Hộp thư đến với giao diện tiếng Việt">
 </p>
+
+## Cách hoạt động
+
+<p align="center"><img src="docs/presentation/images/flow-vi.png" alt="Đăng nhập → Đồng bộ → Lưu trữ → Đọc"></p>
+
+## Nguồn gốc
+
+> **HiTechCloud Mail** là bản chỉnh sửa của một dự án mã nguồn mở, do [HiTechCloud](https://hitechcloud.vn) đổi thương hiệu theo cùng giấy phép GPL-3.0-or-later. Dự án gốc và tác giả được ghi trong [NOTICE](NOTICE), các thay đổi trong [CHANGES-HITECHCLOUD.md](CHANGES-HITECHCLOUD.md).
 
 ## Tính năng
 
@@ -70,7 +60,7 @@ Muốn tự dựng trên Mac với Xcode 26, xem [hướng dẫn phát triển](
 - **Mật khẩu chỉ nằm trong Keychain** của máy, không đồng bộ, không vào bản sao lưu.
 - **Danh bạ, Gravatar, biểu tượng trang web** chỉ dùng khi bạn bật.
 - **Thông báo đẩy tức thì chưa bật,** vì HiTechCloud chưa vận hành máy chủ đẩy; thư mới đến theo chế độ làm mới nền của iOS.
-- **Không gửi số liệu sử dụng.** Các bản phát hành của HiTechCloud không gửi gì cả. Chi tiết ở [README tiếng Anh](README.md#telemetry).
+- **Không gửi số liệu sử dụng.** Các bản phát hành của HiTechCloud không gửi gì cả. Chi tiết ở [docs/telemetry.md](docs/telemetry.md).
 
 ## HiTechCloud Mail trên mọi thiết bị
 
@@ -90,3 +80,7 @@ Xem [CONTRIBUTING.md](CONTRIBUTING.md). Phát hiện lỗ hổng bảo mật? H�
 ## Giấy phép
 
 GPL-3.0-or-later ([LICENSE](LICENSE)), kèm điều khoản bổ sung cho các kho ứng dụng ([APP_STORE_EXCEPTION.md](APP_STORE_EXCEPTION.md)).
+
+## Tài liệu dự án
+
+[Giấy phép](LICENSE) · [Thông báo pháp lý](NOTICE) · [Chính sách bảo mật](SECURITY.md) · [Đóng góp](CONTRIBUTING.md) · [Quy tắc ứng xử](CODE_OF_CONDUCT.md) · [Hỗ trợ](SUPPORT.md) · [Nhật ký thay đổi](CHANGELOG.md)

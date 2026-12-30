@@ -1,48 +1,28 @@
-<div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/icon-dark.png" />
-    <img src=".github/assets/icon-light.png" alt="HiTechCloud Mail" width="128" height="128" />
-  </picture>
+<p align="center"><img src="docs/presentation/images/banner-en.png" alt="HiTechCloud Mail for iPhone and iPad: SwiftUI mail app for iOS 26, with your mail and sign-ins kept on the device"></p>
 
-  <h1>HiTechCloud Mail for iOS</h1>
+# HiTechCloud Mail for iPhone and iPad
 
-  <p><strong>English</strong> · <a href="README.vi.md">Tiếng Việt</a></p>
+**English** · [Tiếng Việt](README.vi.md)
 
-  <p><strong>Blazing fast mail. No bloat.</strong></p>
+An email app for iPhone and iPad written in Swift 6 and SwiftUI. It reads Gmail, Microsoft, JMAP, IMAP and SMTP accounts on the same Rust engine as HiTechCloud Mail on the desktop. Sign-ins stay in the Keychain and mail stays in an encrypted store outside backups. The app is early, and it is a modified version of an open source project named in NOTICE.
 
-  <p>
-    A native email app for iPhone and iPad, and the companion to <a href="https://github.com/hitechcloudvn/hitechcloud-mail-desktop">HiTechCloud Mail for Mac</a>, written in SwiftUI with Liquid Glass.<br />
-    Inbox categories, snooze, signatures per account, and your mail kept on your iPhone.
-  </p>
+**Showcase**: [features, flow, components](docs/presentation/SHOWCASE.md) · **Overview deck**: [PowerPoint](docs/presentation/hitechcloud-mail-ios-en.pptx), [PDF](docs/presentation/hitechcloud-mail-ios-en.pdf)
 
-  <p>
-    <img src="https://img.shields.io/badge/iOS-26%2B-black?style=flat&logo=apple" alt="iOS 26 or newer" />
-    <img src="https://img.shields.io/badge/Swift-6-f05138?style=flat&logo=swift&logoColor=white" alt="Swift 6" />
-    <img src="https://img.shields.io/badge/UI-SwiftUI-8b7cff?style=flat" alt="SwiftUI" />
-    <img src="https://img.shields.io/badge/status-early-555?style=flat" alt="Early" />
-    <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-3da639?style=flat" alt="GPL-3.0 license" /></a>
-    <a href="https://support.hitechcloud.vn"><img src="https://img.shields.io/badge/support-HiTechCloud-1a8fd1?style=flat" alt="HiTechCloud Support" /></a>
-  </p>
-
-  <p>
-    <a href="#features">Features</a> ·
-    <a href="#get-it">Get it</a> ·
-    <a href="#privacy">Privacy</a> ·
-    <a href="#telemetry">Telemetry</a> ·
-    <a href="docs/development.md">Development</a> ·
-    <a href="CONTRIBUTING.md">Contributing</a> ·
-    <a href="https://support.hitechcloud.vn">Support</a>
-  </p>
-</div>
-
-> **HiTechCloud Mail for iOS** is a modified version of an open-source mail app, rebranded by [HiTechCloud](https://hitechcloud.vn) and distributed under the same license (GPL-3.0-or-later). The original project, its authors and the upstream commit are named in [NOTICE](NOTICE); the changes are in [CHANGES-HITECHCLOUD.md](CHANGES-HITECHCLOUD.md).
+<p align="center"><img src="docs/presentation/images/features-en.png" alt="In daily use: Inbox categories; Readable threads; Snooze; S/MIME and OpenPGP; Filters; 26 languages"></p>
 
 <p align="center">
-  <img src=".github/assets/screens/en-inbox-light.png" alt="The inbox in light" width="24%" />
-  <img src=".github/assets/screens/en-thread-dark.png" alt="A signed conversation, in dark" width="24%" />
-  <img src=".github/assets/screens/en-compose.png" alt="Writing with attachments" width="24%" />
-  <img src=".github/assets/screens/en-security.png" alt="Signing and encrypting with S/MIME or OpenPGP" width="24%" />
+<img src=".github/assets/screens/en-inbox-light.png" width="32%" alt="The inbox on an iPhone, light theme">
+<img src=".github/assets/screens/en-thread-dark.png" width="32%" alt="A conversation in the dark theme">
+<img src=".github/assets/screens/vi-inbox-light.png" width="32%" alt="Inbox with the Vietnamese interface">
 </p>
+
+## How it works
+
+<p align="center"><img src="docs/presentation/images/flow-en.png" alt="Sign in → Sync → Store → Read"></p>
+
+## Origin
+
+> **HiTechCloud Mail for iOS** is a modified version of an open-source mail app, rebranded by [HiTechCloud](https://hitechcloud.vn) and distributed under the same license (GPL-3.0-or-later). The original project, its authors and the upstream commit are named in [NOTICE](NOTICE); the changes are in [CHANGES-HITECHCLOUD.md](CHANGES-HITECHCLOUD.md).
 
 ## Features
 
@@ -106,31 +86,7 @@ Run the `HiTechCloud Mail` scheme on an iOS 26 simulator. Any address with an IM
 
 ## Telemetry
 
-**HiTechCloud's releases send none.** The app has the code for two anonymous counts (how many iPhones and iPads open it each day, and how many times), which only a build given a PostHog key sends, and HiTechCloud's builds are given none. Such a build would send this one event each time it comes to the front to [PostHog](https://posthog.com):
-
-```json
-{
-  "api_key": "<HiTechCloud Mail's PostHog project key: public, and can only send events>",
-  "event": "app_opened",
-  "distinct_id": "<random, new for every event>",
-  "properties": {
-    "first_today": true,
-    "app_version": "1.0",
-    "os": "ios",
-    "os_version": "26",
-    "$process_person_profile": false,
-    "$geoip_disable": true
-  }
-}
-```
-
-- `os` is `ios` (an iPad's too), as the desktop app's are `macos`, `windows` and `linux`, and `os_version` is the iOS major version.
-- `first_today` is true on the first open of the day on that device. Counting those gives daily users; counting every event gives opens. The day of the last open is kept on the device and never sent.
-- `distinct_id` is random and new every time, so two opens can't be linked to each other or to you. `$process_person_profile: false` tells PostHog to keep no profile, and `$geoip_disable: true` to skip working out where you are.
-- **Never sent:** your name, your addresses, your accounts or which providers you use, anything about your mail (senders, subjects, counts, labels), what you do in the app, crash data, or any ID that lasts beyond one event.
-- **Turn it off** in **Settings › Privacy & Security › Anonymous usage counts**. Nothing is sent from debug builds, test runs, builds made without `HITECHCLOUD_MAIL_POSTHOG_KEY` (any build you make yourself), or while you're offline.
-
-[`HiTechCloudMail/Background/UsageCounts.swift`](HiTechCloudMail/Background/UsageCounts.swift) is all of the code, and its tests fail if the event ever carries anything more.
+**HiTechCloud's releases send none.** The app contains code for two anonymous counts (devices that open it each day, and number of opens). Only a build that is given a PostHog key sends them, and HiTechCloud's builds are given none. [docs/telemetry.md](docs/telemetry.md) shows the exact event, what is never sent, and where to turn it off.
 
 ## HiTechCloud Mail everywhere
 
@@ -159,3 +115,7 @@ Questions or ideas? Talk to us on [HiTechCloud Support](https://support.hitechcl
 ## License
 
 HiTechCloud Mail is free software, licensed under the GNU General Public License v3.0 or later ([LICENSE](LICENSE)), with an additional permission for app stores ([APP_STORE_EXCEPTION.md](APP_STORE_EXCEPTION.md)): anyone may ship HiTechCloud Mail or a fork through the App Store, Google Play or the Microsoft Store, as long as its source stays available under the same license. Versions released before this change were MIT ([docs/license-history/MIT-LICENSE.txt](docs/license-history/MIT-LICENSE.txt)).
+
+## Project documents
+
+[License](LICENSE) · [Notices](NOTICE) · [Security policy](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Support](SUPPORT.md) · [Changelog](CHANGELOG.md)
