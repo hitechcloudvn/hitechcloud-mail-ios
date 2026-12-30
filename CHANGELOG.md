@@ -4,6 +4,13 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+## [1.0.0-hitechcloud.8] - 2026-12-31
+
+### Fixed
+- **Deleting a Space from Settings › Spaces no longer closes the app.** Edit, then Delete on a Space, asks before deleting it, as from the switcher. Thanks, [corentinclichy](https://github.com/corentinclichy).
+- **Deleting a folder says what happens to its mail.** On an account with its own server or a Microsoft account, the mail in a folder is deleted with it, but HiTechCloud Mail said it would stay. It now warns you first, and the button says Delete folder and mail. Gmail labels, tags and Proton Mail folders, which keep their mail, say so. Thanks, [corentinclichy](https://github.com/corentinclichy).
+- **A Space can stand alone.** Deleting Personal no longer takes your only other Space with it: the one left holds every account. Put every account in your first Space and no empty Personal comes with it. Thanks, [corentinclichy](https://github.com/corentinclichy).
+
 ## [1.0.0-hitechcloud.7] - 2026-12-31
 
 ### Changed

@@ -49,7 +49,7 @@ final class AppModel {
 
     // MARK: Spaces
 
-    /// The Spaces, in the switcher's order; none with fewer than two (`AppModel+Spaces`).
+    /// The Spaces, in the switcher's order; one alone holds every account (`AppModel+Spaces`).
     var spaces: [HiTechCloudMailCore.Space] = []
     /// The id of the Space shown; empty without Spaces.
     var activeSpace = ""
@@ -98,6 +98,9 @@ final class AppModel {
     /// Each Microsoft account's shared mailboxes' folders, as its server last listed them
     /// (`refreshLabels`): the engine keeps them out of the account's own mailboxes.
     var sharedFolders: [Account.ID: [SharedFolder]] = [:]
+    /// The tags and Proton Mail labels and folders of accounts with folders, as last listed
+    /// (`refreshLabels`): deleting one keeps its mail.
+    var labelsKeepingMail: [Account.ID: [String: LabelDeletion]] = [:]
     /// Threads snoozed or set as reminders, by account, soonest first.
     var snoozedThreads: [Account.ID: [MailThread]] = [:]
     /// Threads opened in full (their messages read), by id.

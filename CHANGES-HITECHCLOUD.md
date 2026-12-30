@@ -56,6 +56,10 @@ Upstream base: nimbra-mail/ios at commit `184220a2415ebb8779e379125128e759f531a4
    Compose button, a thread's actions in the top bar, and rows with a star
    (`HiTechCloudMail/App/Phone/`) replace upstream's tabs (`MainTabView`, `App/TabBar/`).
 
+## 2026-12-31: merged upstream
+
+1. Merged nimbra-mail/ios up to commit `e2803f8` (2026-12-30): a Space can stand alone, deleting a folder says that its mail goes with it, and deleting a Space in Settings no longer closes the app.
+
 ## Following upstream
 
 The rebrand is a script, so upstream changes can be merged and rebranded again:
