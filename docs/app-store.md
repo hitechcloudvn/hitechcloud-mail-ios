@@ -1,6 +1,6 @@
 # App Store listing
 
-What goes into App Store Connect for **HiTechCloud Mail Mail** (iOS App Version 1.0). English (U.S.).
+What goes into App Store Connect for **HiTechCloud Mail** (iOS App Version 1.0). English (U.S.).
 
 Artwork is on the Figma file's **🍎 App Store** page: the header, the search results asset, the
 iPhone and the iPad screenshots, each with its PNG export scale set. Export them, then flatten the alpha (App Store
@@ -27,7 +27,7 @@ headline and the same three iPhones. Optional: without it, search shows the firs
 
 | Field              | Value                          |
 | ------------------ | ------------------------------ |
-| Name (30)          | HiTechCloud Mail Mail                    |
+| Name (30)          | HiTechCloud Mail                    |
 | Subtitle (30)      | Blazing fast mail. No bloat.   |
 | Primary category   | Productivity                   |
 | Secondary category | Business                       |
@@ -127,3 +127,43 @@ the developer's server, hashed or not.
   ANSSI declaration, uploaded under App Encryption Documentation; until one is filed, leave France
   out of availability. The US may want a yearly self-classification report to BIS (due in
   February) unless the public open source exempts it: confirm before the first February.
+
+## Tiếng Việt (Vietnamese)
+
+**Subtitle** (30): `Thư nhanh, gọn, riêng tư`
+
+**Promotional text** (170 max):
+
+> Gmail, Outlook và mọi tài khoản IMAP trong một hộp thư yên tĩnh. Chia nhóm, tạm ẩn, nhắc lại, và thư nằm trên iPhone của bạn. Miễn phí, mã nguồn mở.
+
+**Keywords** (100 max):
+
+```
+thư,email,hộp thư,gmail,outlook,imap,thư công việc,tạm ẩn,nhắc lại,chữ ký số,smime,bảo mật
+```
+
+**Description** (4000 max):
+
+```
+HiTechCloud Mail là ứng dụng thư nhanh và yên tĩnh cho iPhone và iPad. Mở là dùng được ngay, không làm phiền bạn, và giữ thư trên thiết bị của bạn.
+
+MỌI TÀI KHOẢN
+Gmail và Google Workspace, Outlook.com và Microsoft 365, cùng mọi địa chỉ khác có máy chủ IMAP và SMTP, tự tìm hoặc tự nhập. Dùng nhiều tài khoản cùng lúc.
+
+HỘP THƯ CHIA NHÓM
+Cá nhân, Thông báo và Bản tin nằm cạnh nhau, mỗi nhóm có số thư chưa đọc riêng.
+
+TẠM ẨN VÀ NHẮC LẠI
+Cất thư đi đến đúng lúc bạn cần, hoặc nhận lời nhắc khi chưa có ai trả lời.
+
+BIẾT AI ĐANG VIẾT CHO BẠN
+Logo thương hiệu đã xác minh (BIMI), chữ ký số S/MIME và OpenPGP được kiểm tra ngay trong thư. Bạn cũng có thể ký số và mã hoá thư mình gửi.
+
+VIẾT THƯ
+Mẫu thư, chữ ký có hình ảnh, gửi sau, và hoàn tác khi vừa bấm gửi.
+
+RIÊNG TƯ
+Ứng dụng nói chuyện thẳng với máy chủ thư của bạn. Thư được mã hoá trên thiết bị, mật khẩu nằm trong Chuỗi khoá.
+
+Phần mềm tự do, giấy phép GNU GPL v3.0 trở lên.
+```

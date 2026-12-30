@@ -9,7 +9,7 @@ struct SnoozeTextTests {
 
     @Test func slashDatesPutTheMonthFirstWhereTheLanguageDoes() {
         for language in ["en", "ja", "ko", "zh-Hans", "hu"] { #expect(SnoozeText(language: language).monthFirst, "\(language)") }
-        for language in ["de", "fr", "pt-BR", "nb", "ru", "sq", "cs"] { #expect(!SnoozeText(language: language).monthFirst, "\(language)") }
+        for language in ["de", "fr", "pt-BR", "nb", "ru", "sq", "cs", "vi"] { #expect(!SnoozeText(language: language).monthFirst, "\(language)") }
         // A language the app does not have is shown in English.
         #expect(SnoozeText(language: "ar").monthFirst)
         #expect(SnoozeText(language: "ar").isEnglish)

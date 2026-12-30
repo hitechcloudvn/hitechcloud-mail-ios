@@ -143,6 +143,12 @@
             "value" : "HiTechCloud Mail читає контакти на цьому iPhone, щоб підказувати адреси, знаходити людей у пошуку й показувати їхні фото. Ваші контакти залишаються на цьому iPhone і нікуди не надсилаються."
           }
         },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HiTechCloud Mail đọc danh bạ trên iPhone này để gợi ý địa chỉ, tìm người trong mục tìm kiếm và hiện ảnh của họ. Danh bạ của bạn ở lại trên iPhone này và không bao giờ được gửi đi đâu."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",

@@ -36,10 +36,16 @@ nonisolated enum HiTechCloudMailTextStyle {
     /// iOS/Overline: Geist Mono labels ("TODAY", the date).
     case overline
 
+    /// Instrument Serif lacks Vietnamese's stacked marks (ế, ộ, ữ), which would come from
+    /// another font in the middle of a word: in Vietnamese the titles are in Times New Roman.
+    private static let plainSerif = Bundle.main.preferredLocalizations.first == "vi"
+
     var fontName: String {
         switch self {
-        case .largeTitle, .title, .display: "InstrumentSerif-Regular"
-        case .largeTitleItalic, .titleItalic, .displayItalic, .quote: "InstrumentSerif-Italic"
+        case .largeTitle, .title, .display:
+            Self.plainSerif ? "TimesNewRomanPSMT" : "InstrumentSerif-Regular"
+        case .largeTitleItalic, .titleItalic, .displayItalic, .quote:
+            Self.plainSerif ? "TimesNewRomanPS-ItalicMT" : "InstrumentSerif-Italic"
         case .headline, .sender, .subject: "Geist-SemiBold"
         case .bodyMedium, .subheadMedium, .caption, .tab: "Geist-Medium"
         case .body, .reading, .subhead, .footnote: "Geist-Regular"

@@ -33,6 +33,7 @@ nonisolated struct SnoozeText: Sendable {
     /// The app's languages that write a date's day before its month.
     private static let dayFirst: Set<String> = [
         "cs", "da", "de", "el", "es", "fi", "fr", "it", "nb", "nl", "pl", "pt", "ro", "ru", "sq", "sv", "tr", "uk",
+        "vi",
     ]
     private static let yearFirst: Set<String> = ["ja", "ko", "zh", "hu"]
 
