@@ -4,8 +4,12 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+## [1.0.0-hitechcloud.6] - 2026-12-31
+
 ### Fixed
 - **Adding an account works in a copy you signed yourself.** The unsigned IPA, signed with another certificate, could not keep a sign-in: it asked for HiTechCloud's own Keychain group. It now uses the groups of the certificate it is signed with. Copies signed by HiTechCloud keep everything where it was.
+- **A deleted label no longer stops new mail.** When a label or folder kept on your phone was deleted somewhere else, the account could stop checking for new mail. It is now left out, and the rest goes on (core 0.1.143-hitechcloud.1).
+- **People in spam are not suggested as recipients** after a search that finds mail in Spam.
 
 ### New
 - **An IPA without extensions.** Each release has a second unsigned IPA without the notification extension, for a certificate that covers a single app ID.
