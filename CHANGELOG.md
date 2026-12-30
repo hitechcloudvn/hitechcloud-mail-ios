@@ -4,7 +4,10 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+## [1.0.0-hitechcloud.4] - 2026-12-30
+
 ### New
+- **Signing in to Gmail or Outlook through HiTechCloud ID says what went wrong.** When that sign-in is turned off on the server, a permission was not ticked or the provider was out of reach, the app says so instead of "cancelled".
 - **Tiếng Việt.** HiTechCloud Mail speaks Vietnamese, everywhere in the app: it follows your iPhone's language, or pick it in Settings › HiTechCloud Mail › Language.
 - **Verified brands.** A sender whose logo a Verified Mark Certificate proves to be theirs has a blue check beside their name, on mail that passed its sender's check. A message's details say whose logo it is and who checked it (core 0.1.140-hitechcloud.1).
 - **Templates.** Keep the messages you write often. The page icon beside the paperclip in Compose shows your templates in the keyboard's place: tap one to add it where you are writing, with its subject if the message has none. Save as template… keeps your subject and message, pictures included, and saving under the same name replaces it. Mailboxes › Templates lists them all: tap one to start a message with it, search by name or subject, rename, or delete with Undo. Every account uses them, each device has its own, and a settings backup carries them. Thanks, [corentinclichy](https://github.com/corentinclichy).
