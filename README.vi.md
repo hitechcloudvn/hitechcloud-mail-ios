@@ -27,10 +27,11 @@
 ## Tính năng
 
 - **Mọi tài khoản một nơi.** Gmail, Microsoft, JMAP và mọi địa chỉ có IMAP, SMTP. Tạm tắt tài khoản chưa cần; mở được hộp thư dùng chung của Microsoft.
+- **Mọi thứ trong tầm tay.** Thanh tìm kiếm ở đầu mỗi danh sách; hộp thư, tài khoản, nhãn và Cài đặt trong ngăn kéo bên trái; nút Soạn thư nổi ở góc dưới bên phải.
 - **Hộp thư đến chia nhóm.** Cá nhân, Thông báo và Bản tin, hoặc Quan trọng và Khác, bật cho từng tài khoản khi bạn muốn.
 - **Người gửi đã xác minh.** Logo thương hiệu (BIMI) kèm dấu xác minh khi chứng chỉ khẳng định logo là của họ. Kiểm tra chữ ký S/MIME, OpenPGP; ký và mã hoá bằng chứng chỉ của bạn.
 - **Người gác cổng.** Thư đầu tiên từ người lạ chờ bạn nhận hoặc chặn, không thông báo.
-- **Một chạm là xong.** Xong, Tạm ẩn, Trả lời và Chuyển tiếp ngay cuối mỗi cuộc trò chuyện.
+- **Một chạm là xong.** Xong, Xoá và Đánh dấu chưa đọc ở đầu cuộc trò chuyện, Tạm ẩn trong menu Thêm; Trả lời, Trả lời tất cả và Chuyển tiếp ở cuối. Trong danh sách, chạm ngôi sao, vuốt, hoặc chạm ảnh người gửi để chọn nhiều thư.
 - **Tạm ẩn và nhắc lại.** Đến lúc bạn chọn thư mới quay lại, hoặc chỉ nhắc khi chưa ai trả lời.
 - **Soạn thư, mẫu thư, bộ lọc.** Chữ ký theo tài khoản, định dạng, tệp đính kèm, hoàn tác gửi và gửi sau; thư mới tự sắp xếp.
 - **Tìm kiếm, nhãn, chặn.** Tìm trong mọi tài khoản và theo người.
