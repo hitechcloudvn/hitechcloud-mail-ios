@@ -53,6 +53,7 @@ nonisolated enum HiTechCloudMailIcon: String {
     case mail
     case mailDot = "mail-dot"
     case mailOpen = "mail-open"
+    case menu
     case moon
     case more
     case news
@@ -79,6 +80,7 @@ nonisolated enum HiTechCloudMailIcon: String {
     case sort
     case sparkles
     case star
+    case starFill = "star-fill"
     case starMinus = "star-minus"
     case sun
     case tag

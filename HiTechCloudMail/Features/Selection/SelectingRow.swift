@@ -5,6 +5,27 @@ extension EnvironmentValues {
     /// While threads are being selected, whether this row's is: its check shows, filled when
     /// picked (`ThreadRow`). Nil when not selecting.
     @Entry var rowCheck: Bool?
+    /// Starts selecting with this thread: a tap on its row's picture. Nil where rows are not
+    /// picked (Search).
+    @Entry var picksThread: ((MailThread.ID) -> Void)?
+}
+
+extension View {
+    /// A tap on the picture of a row of the list `key` picks its thread.
+    func picksThreads(in key: ListingKey?) -> some View {
+        modifier(PicksThreads(key: key))
+    }
+}
+
+private struct PicksThreads: ViewModifier {
+    let key: ListingKey?
+    @Environment(AppModel.self) private var app
+
+    func body(content: Content) -> some View {
+        content.environment(\.picksThread, key.map { key in
+            { id in withAnimation(.smooth(duration: 0.25)) { app.beginSelecting(in: key, with: id) } }
+        })
+    }
 }
 
 /// A thread's row while selecting: a tap picks or unpicks it, Shift-click (an iPad's

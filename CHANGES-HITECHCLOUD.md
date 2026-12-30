@@ -52,6 +52,9 @@ Upstream base: nimbra-mail/ios at commit `184220a2415ebb8779e379125128e759f531a4
 2. **Re-signed copies.** `Shared/Signing.swift` reads the App Group and the Keychain group from the
    provisioning profile the app was signed with, so an IPA signed with another certificate can
    keep a sign-in. Releases also carry `-unsigned-no-extensions.ipa`, without `PlugIns/`.
+3. **The iPhone's layout.** A search bar over every list, the mailboxes in a drawer, a floating
+   Compose button, a thread's actions in the top bar, and rows with a star
+   (`HiTechCloudMail/App/Phone/`) replace upstream's tabs (`MainTabView`, `App/TabBar/`).
 
 ## Following upstream
 

@@ -8,11 +8,9 @@ import SwiftUI
 /// and Report spam where they apply, by the same rules as one thread's (`BulkOptions`).
 /// Each runs as one job on all of them (`AppModel+BulkActions`); nothing picked, they wait.
 struct SelectionActionBar: View {
-    /// Centred on the tab bar's pill (the iPhone's tabs), else over the list's foot.
+    /// Centred on the tab bar's pill (a Duo's), else over the list's foot.
     var sitsOnTabBar = true
-    @Binding var labelling: LabelRequest?
-    @Binding var snoozing: Bool
-    @Binding var deleting: [MailThread.ID]?
+    let desk: SelectionDesk
     @Environment(AppModel.self) private var app
     /// Beside a narrow list (an iPhone Duo's open portrait): narrower actions.
     @Environment(\.threadActionsAreCompact) private var isCompact
@@ -40,10 +38,10 @@ struct SelectionActionBar: View {
                     action("Remove star", .starMinus) { act(.apply(.unstar)) }
                 }
                 if options.account != nil {
-                    action("Move to…", .folder) { labelling = LabelRequest(threads: picked, mode: .move) }
+                    action("Move to…", .folder) { desk.labelling = LabelRequest(threads: picked, mode: .move) }
                 }
                 if options.deletesForever {
-                    action("Delete forever", .trash) { deleting = picked }
+                    action("Delete forever", .trash) { desk.deleting = picked }
                 } else {
                     action("Move to trash", .trash) { act(.apply(.trash)) }
                 }
@@ -69,10 +67,10 @@ struct SelectionActionBar: View {
     private func more(_ options: BulkOptions, picked: [MailThread.ID]) -> some View {
         Menu {
             if options.canLabel {
-                Button("Label…") { labelling = LabelRequest(threads: picked, mode: .label) }
+                Button("Label…") { desk.labelling = LabelRequest(threads: picked, mode: .label) }
             }
             if options.canSnooze {
-                Button("Snooze…") { snoozing = true }
+                Button("Snooze…") { desk.snooze(picked.count) }
             }
             if options.canReportSpam {
                 Button("Report spam", role: .destructive) { act(.apply(.spam)) }

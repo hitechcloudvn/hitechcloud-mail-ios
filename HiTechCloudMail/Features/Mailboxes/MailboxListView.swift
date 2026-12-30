@@ -8,15 +8,12 @@ import SwiftUI
 /// once, then up to date; more as it scrolls; pull to refresh.
 struct MailboxListView: View {
     let key: ListingKey
-    var usesMailboxPath = false
-    /// On the upright Duo the mailbox is the tab's root, with the reader pushed over it.
-    var portraitPath: Binding<[MailboxNavigation.MailboxPage]>?
-    var onPortraitAccountSelected: () -> Void = {}
+    /// On the phone it is the stack's root under the search bar, with what is pushed over it.
+    var phonePath: Binding<[MailboxNavigation.MailboxPage]>?
     /// The regular split view draws its own shared Inbox zero sky.
     var showsInboxZero = true
     var inboxZeroPull: Binding<CGFloat>? = nil
     @Environment(AppModel.self) private var app
-    @State private var portraitHeader = InboxHeader(reservesSpace: true)
     @State private var labelEdit: LabelEdit?
     @State private var labelling: LabelRequest?
     @State private var deleting: MailThread.ID?
@@ -29,59 +26,15 @@ struct MailboxListView: View {
     @State private var openRow: String?
     @State private var snoozing: MailThread.ID?
     @Environment(\.listInset) private var listInset
-    /// Beside a thread (iPad, Duo): no tabs under the list, so the selection's bar sits at
+    /// Beside a thread (iPad): no tabs under the list, so the selection's bar sits at
     /// its foot.
     @Environment(\.selectThread) private var selectThread
     /// How far the list is pulled down: Inbox zero's words come down with it.
     @State private var pulled: CGFloat = 0
 
     var body: some View {
-        if let portraitPath {
-            NavigationStack(path: portraitPath) {
-                list
-                    .inboxHeader(.list)
-                    .navigationDestination(for: MailboxNavigation.MailboxPage.self) { page in
-                        switch page {
-                        case .thread(let id): ThreadView(id: id).environment(\.asksAboutSender, portraitPath.wrappedValue.contains(.gatekeeper))
-                        case .gatekeeper: GatekeeperView(key: key).inboxHeader(.gatekeeper)
-                        case .mailbox, .scheduled, .templates: EmptyView()
-                        }
-                    }
-            }
-            .environment(\.pushesMailboxPages, true)
-            .environment(\.gatekeeper, GatekeeperPlace(key: key, pages: portraitPath))
-            .environment(portraitHeader)
-            .overlay(alignment: .top) {
-                Group {
-                    if app.isSelecting(in: key), portraitPath.wrappedValue.isEmpty {
-                        SelectionHeaderRow()
-                            .transition(.opacity)
-                    } else {
-                        InboxHeaderRow(header: portraitHeader) {
-                            if !portraitPath.wrappedValue.isEmpty { portraitPath.wrappedValue.removeLast() }
-                        } listLeading: {
-                            InboxToolbar.Account(didSelect: onPortraitAccountSelected)
-                        } listTitle: {
-                            NavTitle(title: Text(title), subtitle: subtitle, wrapsAtAccessibilitySizes: true)
-                        } listFirst: {
-                            InboxToolbar.Search()
-                        } listSecond: {
-                            Menu {
-                                moreItems(app.listings[key]?.threads ?? [])
-                            } label: {
-                                ChromeIcon(icon: .more)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(Text("More"))
-                        }
-                    }
-                }
-                .accessibilitySortPriority(1)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
-                    portraitHeader.reservedHeight = $0
-                }
-            }
-            .animation(.smooth(duration: 0.25), value: app.isSelecting(in: key))
+        if let phonePath {
+            PhoneListStack(key: key, pages: phonePath) { list }
         } else {
             list
         }
@@ -92,6 +45,11 @@ struct MailboxListView: View {
         let listing = app.listings[key]
         let threads = listing?.threads ?? []
         ScrollView {
+            if phonePath != nil {
+                PhoneListTitle(title: Text(verbatim: title), note: subtitle, hidesMore: app.isSelecting(in: key)) {
+                    moreItems(threads)
+                }
+            }
             GatekeeperLine(key: key, overZero: threads.isEmpty && listing?.isListed == true)
                 .padding(.top, 8)
             if !threads.isEmpty {
@@ -103,16 +61,19 @@ struct MailboxListView: View {
                             .padding(.bottom, 4)
                     }
                     ForEach(groups(threads)) { group in
-                        Text(group.title)
-                            .hitechcloudmailText(.overline)
-                            .foregroundStyle(Color.textFaint)
-                            // Level with the bar's title, the rows' inset taken off.
-                            .padding(.horizontal, 20 - listInset)
-                            .padding(.top, 8)
-                            .padding(.bottom, 6)
-                            .accessibilityAddTraits(.isHeader)
+                        // An inbox runs on without days on the phone (`ThreadSections`).
+                        if phonePath == nil || !key.mailbox.isInboxLike {
+                            Text(group.title)
+                                .hitechcloudmailText(.overline)
+                                .foregroundStyle(Color.textFaint)
+                                // Level with the bar's title, the rows' inset taken off.
+                                .padding(.horizontal, 20 - listInset)
+                                .padding(.top, 8)
+                                .padding(.bottom, 6)
+                                .accessibilityAddTraits(.isHeader)
+                        }
                         ForEach(group.threads) { thread in
-                            MailboxThreadLink(thread: thread, mailbox: key.mailbox, labelling: $labelling, deleting: $deleting, sorting: $sorting, openRow: $openRow, snoozing: $snoozing, listKey: key, usesMailboxPath: usesMailboxPath)
+                            MailboxThreadLink(thread: thread, mailbox: key.mailbox, labelling: $labelling, deleting: $deleting, sorting: $sorting, openRow: $openRow, snoozing: $snoozing, listKey: key)
                         }
                     }
                     if listing?.nextPage != nil {
@@ -151,15 +112,16 @@ struct MailboxListView: View {
             return (app.listings[key]?.threads ?? []).count { !before.contains($0.id) }
         }
         .snoozesThread($snoozing, app: app)
-        // MARK: Selection: the actions' bar where the tab bar was (at the list's foot beside a thread).
-        .selectsThreads(in: key, sitsOnTabBar: selectThread == nil)
+        // MARK: Selection: the actions' bar where the tab bar was (at the list's foot beside a
+        // thread, in the search bar's place on the phone).
+        .selectsThreads(in: key, sitsOnTabBar: selectThread == nil && phonePath == nil)
         .scrollEdgeEffectStyle(.soft, for: .bottom)
         .scrolledBarBlur()
         .followsSelectedThread()
         // The whole screen, so Inbox zero behind it is laid out on the screen.
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
-            // All inboxes, or an account's Inbox, empty: Inbox zero, as the Inbox tab shows it.
+            // All inboxes, or an account's Inbox, empty: Inbox zero, as the Inbox shows it.
             if key.mailbox == .inbox, threads.isEmpty, listing?.isListed == true {
                 if showsInboxZero { InboxZeroView(pull: inboxZeroPull?.wrappedValue ?? pulled) }
             } else {
@@ -172,7 +134,7 @@ struct MailboxListView: View {
         // MARK: Selection: Cancel takes Back's place.
         .navigationBarBackButtonHidden(app.isSelecting(in: key))
         .toolbar {
-            if portraitPath == nil { listToolbar(threads) }
+            if phonePath == nil { listToolbar(threads) }
         }
         .task(id: key) {
             if DemoLaunch.bool("EmptyBin"), AppModel.bin(of: key.mailbox) != nil {

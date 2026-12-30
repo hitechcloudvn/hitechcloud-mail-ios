@@ -1,9 +1,8 @@
 import HiTechCloudMailCore
 import SwiftUI
 
-/// 18 · Spaces · Mailboxes: the Spaces' row where it is always open, at the bottom of the
-/// sidebar and of Mailboxes on an iPhone Duo's open screen. It looks and works as the open row
-/// in the phone's bar (`PhoneTabBarView`): the Space shown with its name on its colour, the
+/// 18 · Spaces · Mailboxes: the Spaces' row, at the bottom of the sidebar (the phone's
+/// drawer) and of Mailboxes on an iPhone Duo's open screen: the Space shown with its name on its colour, the
 /// others by their glyph, + fixed at the end. A tap shows a Space, touch and hold opens its
 /// menu (`SpaceMenu`). A drag along it scrolls when there are more than fit, by finger or
 /// trackpad, and otherwise picks the Space it ends on. Without Spaces: Home, standing for
@@ -24,8 +23,7 @@ struct SpaceSwitcher: View {
     @State private var addPlace = CGRect.zero
     @Namespace private var row
 
-    /// The band's height, the phone's bar's.
-    static let height = TabBarGeometry.height
+    static let height = SpaceRow.height
     private static let space = "SpaceSwitcher"
 
     /// The Space with its name and wash.
@@ -153,7 +151,7 @@ struct SpaceSwitcher: View {
 
     /// Along a row that fits, the Space under the finger is highlighted, and picked as it lifts.
     private var slide: some Gesture {
-        DragGesture(minimumDistance: SpaceDrag.threshold, coordinateSpace: .named(Self.space))
+        DragGesture(minimumDistance: SpaceRow.slideThreshold, coordinateSpace: .named(Self.space))
             .updating($isSliding) { _, sliding, _ in sliding = true }
             .onChanged { slid = target(at: $0.location) }
             .onEnded { drag in

@@ -1,13 +1,13 @@
 import SwiftUI
 import UIKit
 
-/// The signed-in app, laid out for the window's width (`AppLayout`): the tabs on an iPhone,
-/// the full-width mailbox or reader on an upright iPhone Duo, and the split layouts on
+/// The signed-in app, laid out for the window's width (`AppLayout`): one full-width
+/// list or thread on an iPhone and an upright iPhone Duo (`PhoneRootView`), and the split layouts on
 /// wider windows.
 struct AdaptiveRoot: View {
     @Environment(AppModel.self) private var app
     @State private var window: Window?
-    /// Search's toasts, shown over a thread opened from it (the tabs' host is under the sheet).
+    /// Search's toasts, shown over a thread opened from it (the list's host is under Search).
     @State private var searchToasts = ThreadToastHost()
     @State private var navigation = MailboxNavigation(
         tab: DemoLaunch.string("Tab") == "mailboxes" ? .mailboxes : .inbox,
@@ -19,10 +19,10 @@ struct AdaptiveRoot: View {
         Group {
             if let window {
                 switch AppLayout(width: window.width) {
-                case .compact: MainTabView(navigation: $navigation)
+                case .compact: PhoneRootView(navigation: $navigation)
                 case .duo:
-                    if DuoPosture.usesSinglePanePortrait(window: window.size, isPhone: UIDevice.current.userInterfaceIdiom == .phone) {
-                        MainTabView(navigation: $navigation, usesFloatingSidebar: true)
+                    if DuoPosture.usesSinglePanePortrait(window: window.size, isPhone: isPhone) {
+                        PhoneRootView(navigation: $navigation, reservesHeaderSpace: true)
                             .environment(\.horizontalSizeClass, .compact)
                     } else {
                         DuoSplitView(navigation: $navigation)
@@ -35,22 +35,28 @@ struct AdaptiveRoot: View {
         }
         // Search is an app-wide action, even with an empty inbox or when the layout changes.
         // Its own toast host: a thread opened from it shows the toast (Undo send) over its
-        // action bar, as one opened in the tabs does (`ThreadToastHost`).
-        .sheet(isPresented: $app.isSearching) {
+        // action bar, as one opened from a list does (`ThreadToastHost`). The iPhone's fills
+        // the screen, the iPad's is a sheet.
+        .sheet(isPresented: isPhone ? .constant(false) : $app.isSearching) {
+            SearchView(isSheet: true)
+                .environment(\.threadToastHost, searchToasts)
+                .environment(\.isPhoneLayout, window.map { AppLayout(width: $0.width) == .compact } ?? false)
+        }
+        .fullScreenCover(isPresented: isPhone ? $app.isSearching : .constant(false)) {
             SearchView()
                 .environment(\.threadToastHost, searchToasts)
-                .environment(\.threadActionsAreCompact, (window?.width ?? .infinity) < FloatingChrome.narrowWidth)
+                .environment(\.isPhoneLayout, true)
         }
         .environment(\.usesDuoSideReaderToolbar, window.map {
             DuoPosture.usesVerticalReaderToolbar(
                 window: CGSize(width: $0.width, height: $0.height), sideInset: $0.sideInset,
-                isPhone: UIDevice.current.userInterfaceIdiom == .phone
+                isPhone: isPhone
             )
         } ?? false)
         .environment(\.showsDuoInboxListActions, window.map {
             DuoPosture.isUnfoldedPhone(
                 window: CGSize(width: $0.width, height: $0.height),
-                isPhone: UIDevice.current.userInterfaceIdiom == .phone
+                isPhone: isPhone
             )
         } ?? false)
         // The Duo can put its status indicators beside the content, leaving no top inset.
@@ -68,16 +74,20 @@ struct AdaptiveRoot: View {
         } action: { measured in
             // On the first regular-width layout, restore the account scope as before.
             if window == nil {
-                let portrait = DuoPosture.usesSinglePanePortrait(window: measured.size, isPhone: UIDevice.current.userInterfaceIdiom == .phone)
-                if (AppLayout(width: measured.width) == .regular || portrait), app.showsEveryAccount {
+                // The iPhone opens on every account's mail; the wider layouts, where they were.
+                let portrait = DuoPosture.usesSinglePanePortrait(window: measured.size, isPhone: isPhone)
+                let layout = AppLayout(width: measured.width)
+                if layout == .compact || portrait {
+                    if DemoLaunch.string("EveryAccount") == nil { app.showsEveryAccount = app.spaceAccounts.count > 1 }
+                } else if layout == .regular, app.showsEveryAccount {
                     navigation.list = .listing(.allInboxes)
-                } else if portrait {
-                    app.inboxMergesAccounts = true
                 }
             }
             window = measured
         }
     }
+
+    private var isPhone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
 
     private nonisolated struct Window: Equatable, Sendable {
         let width: CGFloat

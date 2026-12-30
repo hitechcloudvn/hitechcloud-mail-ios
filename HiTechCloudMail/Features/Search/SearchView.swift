@@ -3,18 +3,19 @@ import SwiftUI
 
 /// Search, as the Mac's finder: the account shown (every one of the Space from All inboxes),
 /// the people the accounts know and the threads the device has listed at once, then the
-/// server's (Gmail's search words) merged in, more as the list scrolls. Picking a person searches their mail. The field's clear
-/// button empties it; with nothing typed, the search tips (Gmail's search words, which the
+/// server's (Gmail's search words) merged in, more as the list scrolls. Picking a person searches their mail. The field is
+/// the lists' search bar, with Back in the menu glyph's place; its clear button empties it; with nothing typed, the search tips (Gmail's search words, which the
 /// engine also understands for an account with its own servers). Trash and Spam are left
 /// out unless their switch is on (`in:anywhere`). Find related opens it with its search
 /// (`AppModel.searchRequest`).
 struct SearchView: View {
+    /// Up as a sheet (the iPad's), whose top the bar keeps clear of.
+    var isSheet = false
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     /// Debug builds can open with something typed: `-SearchQuery mi`.
     @State private var query = DemoLaunch.string("SearchQuery") ?? ""
-    /// An opened thread's subject over the bar (`BarSubjectRow`).
-    @State private var barSubject = BarSubject()
+    @FocusState private var isTyping: Bool
     /// Trash and Spam are searched too (the Mac's switch of that name). Debug builds can
     /// open with it on: `-SearchAnywhere YES`.
     @State private var anywhere = DemoLaunch.bool("SearchAnywhere")
@@ -40,10 +41,12 @@ struct SearchView: View {
                 .padding(.bottom, 24)
             }
             .scrollDismissesKeyboard(.immediately)
+            .scrollEdgeEffectStyle(.soft, for: .top)
+            .safeAreaBar(edge: .top) { bar }
             .background(Color.bgList)
             .navigationTitle("Search")
             .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("Search mail"))
+            .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: MailThread.ID.self) { ThreadView(id: $0) }
             .task(id: Asked(query: query, anywhere: anywhere, accounts: app.searchedAccounts)) {
                 // The device's matches and people at once; the server once typing pauses.
@@ -66,16 +69,50 @@ struct SearchView: View {
                 path = []
                 app.searchRequest = nil
             }
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(role: .close) { dismiss() }
-                }
+            // Ready to type in, unless it opened with its search.
+            .task {
+                if query.isEmpty, path.isEmpty { isTyping = true }
             }
         }
-        .environment(\.barSubject, barSubject)
-        .overlay(alignment: .top) { BarSubjectRow(bar: barSubject) }
         // On the whole of Search: a result opened over the list keeps the accounts picked.
         .onDisappear { app.forgetSearchAccount() }
+    }
+
+    private var bar: some View {
+        SearchBarCapsule {
+            Button { dismiss() } label: {
+                ChromeIcon(icon: .back)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Back"))
+        } middle: {
+            TextField(text: $query, prompt: Text("Search in mail").foregroundStyle(Color.textSecondary)) { Text("Search in mail") }
+                .hitechcloudmailText(.body)
+                .foregroundStyle(Color.textPrimary)
+                .focused($isTyping)
+                .submitLabel(.search)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilityAddTraits(.isSearchField)
+        } trailing: {
+            if !query.isEmpty {
+                Button {
+                    query = ""
+                    isTyping = true
+                } label: {
+                    ChromeIcon(icon: .x, color: .textSecondary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Clear"))
+            }
+        }
+        .tint(Color.accent)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .padding(.horizontal, FloatingChrome.margin)
+        .padding(.top, isSheet ? 16 : 0)
+        .padding(.bottom, 8)
+        .accessibilityAction(.escape) { dismiss() }
     }
 
     @ViewBuilder

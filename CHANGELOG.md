@@ -4,6 +4,14 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+### Changed
+- **A new layout on iPhone.** A search bar sits over every list, with the menu on its left and your account's picture on its right. Your mailboxes, accounts, labels, Spaces and Settings are in a drawer: tap the menu, or swipe from the left edge. It replaces the tabs at the bottom.
+- **Rows are easier to scan.** Unread mail has its sender, subject and time in heavier type instead of a dot, each row shows one line of the message, and a star at its end marks it in one tap. Tap a sender's picture to select the conversation. The iPhone's inbox runs on without Today and Earlier.
+- **Compose floats at the bottom right.** It shrinks to its icon while you scroll down and opens again as you scroll up.
+- **An open conversation has its actions at the top**: Done, Move to trash, Mark as unread, and More with Snooze. The star is beside the subject. Reply, Reply all and Forward are buttons with their names at the bottom.
+- **Selecting shows its actions at the top**, beside how many conversations are picked.
+- **Compose has Attach beside Send**, and More has Send later, Save as template and Delete draft.
+
 ## [1.0.0-hitechcloud.6] - 2026-12-31
 
 ### Fixed

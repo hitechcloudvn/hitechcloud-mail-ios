@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Which of the signed-in layouts a window gets, by its width.
 ///
-/// - `compact` (under 600 pt): the iPhone's tabs (`MainTabView`),
+/// - `compact` (under 600 pt): the iPhone's one list at a time (`PhoneRootView`),
 ///   unchanged; also the iPhone Duo's cover screen and a narrow iPad window.
 /// - `duo` (600 to 900 pt): the list and the thread side by side, the iPhone Duo's open
 ///   screens and a mid-width iPad window.

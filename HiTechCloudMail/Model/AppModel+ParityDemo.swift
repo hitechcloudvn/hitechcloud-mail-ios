@@ -4,7 +4,7 @@ import HiTechCloudMailCore
 #if DEBUG
 /// The demo launch's parity screens, for screenshots: `-InboxFilter unread` (02 · Inbox ·
 /// Unread), `-SubjectOwnLine NO` (02 · Inbox · Subject beside), `-EveryAccount YES`
-/// (06 · Mailboxes · Every account), `-NewestFirst YES`, `-TextSize large`, `-LoadImages off`
+/// or `NO` (every account's mailboxes, or the first account's; the phone opens on every one's), `-NewestFirst YES`, `-TextSize large`, `-LoadImages off`
 /// (remote images held back), `-ReaderImages off` (none in reader mode) and `-BadgeAllFolders YES`
 /// (the badge counts all folders) through `SampleSettings`, `-ImagesFrom stripe.com,ana@example.com` (senders whose images
 /// always load) and
@@ -27,11 +27,11 @@ extension AppModel {
         if let list = defaults.string(forKey: "ImagesFrom") {
             preferences.imagesFrom = list.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
         }
-        showsEveryAccount = defaults.bool(forKey: "EveryAccount")
+        if defaults.object(forKey: "EveryAccount") != nil { showsEveryAccount = defaults.bool(forKey: "EveryAccount") }
         let shown = preferences
         Task { await engine { try $0.setPreferences(preferences: shown) } }
         // `-OpenThread first`: the Inbox's first thread opens a moment after launch, as a
-        // tapped row would (the tab bar giving way to the thread's bar).
+        // tapped row would (the search bar giving way to the thread's).
         if let open = defaults.string(forKey: "OpenThread") {
             Task {
                 try? await Task.sleep(for: .seconds(2))

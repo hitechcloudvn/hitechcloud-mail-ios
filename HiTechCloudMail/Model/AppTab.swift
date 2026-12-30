@@ -1,6 +1,6 @@
 import Foundation
 
-/// The tab bar's tabs.
+/// The Inbox, or a mailbox: the tabs of a Duo's open screen.
 nonisolated enum AppTab: CaseIterable, Identifiable {
     case inbox, mailboxes
 

@@ -130,7 +130,7 @@ struct DuoSplitView: View {
     // MARK: Tabs
 
     /// Inbox and Mailboxes in the system's Liquid Glass tab bar, and Compose beside it, as
-    /// on the iPhone (`MainTabView`), around what `content` shows for a tab.
+    /// on the iPhone (`PhoneRootView`), around what `content` shows for a tab.
     private func tabs<Content: View>(showsToast: Bool = true, @ViewBuilder content: @escaping (AppTab) -> Content) -> some View {
         TabView(selection: Binding {
             DuoTabChoice.tab(navigation.tab)
@@ -175,7 +175,7 @@ struct DuoSplitView: View {
                 .environment(\.inboxZeroIsBare, true)
         case .mailboxes:
             // A mailbox opens beside them, not over them.
-            MailboxesView(path: .constant([]))
+            MailboxesView()
                 .environment(\.opensMailbox) { page in
                     if navigation.mailboxPath.first != page { navigation.mailboxPath = [page] }
                 }

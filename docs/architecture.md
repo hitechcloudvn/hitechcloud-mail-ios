@@ -96,10 +96,12 @@ same way: Starred, Sent or a label is `show(ListingKey(account: id, mailbox: .st
 (the whole `.inbox`, `split == nil`, shown first and again after switching account), then Primary, Updates
 (with Gmail's Forums and Social) and Promotions (`split.mailbox`), each with its unread count; any other account shows `.inbox` with no chips.
 
-**The phone's bar.** `MainTabView` hides the system's tab bar and draws its own over the pages, as that one cannot fold
-into an icon: `PhoneTabBar` is its state, `PhoneTabBarView` draws it, and `TabBarGeometry`, `SpaceRow`, `SpaceRowScroll`
-and `SpaceSlide` are its layout, scrolling and gestures without any UI (`HiTechCloudMail/App/TabBar/`). A page under it ends its
-list with `clearsTabBar()`; a page that takes its place says `slidesTabBarAway()`. `DuoSplitView` keeps the system's.
+**The phone's layout.** `PhoneRootView` shows one list at a time (`HiTechCloudMail/App/Phone/`), the one
+`MailboxNavigation.list` names, in a stack of its own (`PhoneListStack`). `PhoneHeaderRow` is drawn over that stack: the
+search bar, what can be done to the picked threads while selecting, or an open thread's Back and actions. The mailboxes are
+in `PhoneDrawer`, which is the iPad's `SidebarView` over the page; Compose floats at the list's foot. Every account's
+inbox is the Inbox merged there (`showsEveryAccount` keeps `inboxMergesAccounts` with it), and the All inboxes listing on the
+wider layouts. A view asks `isPhoneLayout` where it differs. `DuoSplitView` has the system's tab bar.
 
 **Accounts turned off.** `allAccounts` is every account, as Settings lists them; `accounts` leaves out the ones turned
 off, whose every call that opens them the engine refuses. Anything that asks the engine for mail goes over `accounts` (or
@@ -203,7 +205,7 @@ What each upcoming area starts from:
   default, as on the Mac (`loadImages`, Settings › Appearance), or once allowed for a message;
   the Mac's `dark_mail.js` in a content world of its own), the reader (`blocks`) otherwise, attachments in protected
   temporary files for Quick Look and sharing, and `markReadAfterMs`.
-- **Compose and sending** (done): the composer (`Composer`, `Features/Compose/`) opens from the tab bar, an answer
+- **Compose and sending** (done): the composer (`Composer`, `Features/Compose/`) opens from the Compose button, an answer
   (`startAnswer`), a draft (`draftForThread`, or `draft` by its id for one saved here) or a `mailto:` link
   (whose `from=` counts only when it is one of the user's own accounts that is on, or an alias of one: `ownSender`), and
   saves itself (`saveDraft`, which answers the draft's id and thread: Gmail moves a draft that is not a reply to a

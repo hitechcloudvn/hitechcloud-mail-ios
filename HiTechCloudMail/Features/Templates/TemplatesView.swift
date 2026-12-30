@@ -8,6 +8,7 @@ struct TemplatesView: View {
     /// Read for this visit: only then is an empty list known to be empty.
     @State private var isListed = false
     @FocusState private var isSearching: Bool
+    @Environment(\.isPhoneLayout) private var isPhoneLayout
 
     var body: some View {
         let isEmpty = app.templates.isEmpty && shelf.deleted == nil
@@ -19,14 +20,17 @@ struct TemplatesView: View {
             }
         }
         .safeAreaBar(edge: .top) {
-            if !isEmpty {
-                TemplateSearchField(query: $shelf.query, isFocused: $isSearching)
-                    .padding(.top, 4)
-                    .padding(.bottom, 12)
+            VStack(spacing: 0) {
+                // The phone's bar searches the mail, so the page says its name under it.
+                if isPhoneLayout { PhoneListTitle(title: Text("Templates")) }
+                if !isEmpty {
+                    TemplateSearchField(query: $shelf.query, isFocused: $isSearching)
+                        .padding(.top, 4)
+                        .padding(.bottom, 12)
+                }
             }
         }
         .scrollDismissesKeyboard(.immediately)
-        .clearsTabBar()
         .scrollEdgeEffectStyle(.soft, for: .bottom)
         .scrolledBarBlur()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -34,8 +38,11 @@ struct TemplatesView: View {
         .navigationTitle(Text("Templates"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .principal) {
-                NavTitle(title: Text("Templates"))
+            // The phone's bar is the search bar (`PhoneHeaderRow`).
+            if !isPhoneLayout {
+                ToolbarItem(placement: .principal) {
+                    NavTitle(title: Text("Templates"))
+                }
             }
         }
         .task {

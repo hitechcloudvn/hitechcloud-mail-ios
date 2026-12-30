@@ -235,8 +235,32 @@ extension SpaceGlyph {
 
 // MARK: - The kit's Space Item
 
-/// The kit's iOS/Space Bar Item: a Space in the switcher's row, measured as in the phone's
-/// bar (`SpaceRow`). Shown, its glyph in its colour on its 16% wash, with its name; otherwise
+/// The row of Spaces' measures (`SpaceSwitcher`): a glyph for each, the one shown wider with
+/// its name, and + fixed at its end.
+nonisolated enum SpaceRow {
+    /// The band's height.
+    static let height: CGFloat = 62
+    /// A Space's glyph alone, and +.
+    static let itemWidth: CGFloat = 44
+    static let itemGap: CGFloat = 4
+    /// Before the first Space, and around the wash behind the one shown.
+    static let inset: CGFloat = 4
+    /// The named Space at most; a longer name ends in "…".
+    static let longestItem: CGFloat = 168
+    /// From the item's start to its glyph, once named.
+    static let nameLead: CGFloat = 14
+    /// From the item's start to its name, and after it.
+    static let nameStart: CGFloat = 44
+    static let nameEnd: CGFloat = 18
+    /// How much of an edge fades when there are more Spaces behind it.
+    static let edgeFade: CGFloat = 29
+    /// A finger this far above the row picks nothing.
+    static let cancelDistance: CGFloat = 70
+    /// A finger that moved this far slides along the row: no longer a tap or a hold.
+    static let slideThreshold: CGFloat = 8
+}
+
+/// The kit's iOS/Space Bar Item: a Space in the switcher's row (`SpaceRow`). Shown, its glyph in its colour on its 16% wash, with its name; otherwise
 /// its glyph alone in text/secondary, with a violet dot for unread mail (grey when the Space
 /// is muted).
 struct SpaceItem: View {
@@ -252,7 +276,7 @@ struct SpaceItem: View {
     enum Dot { case none, unread, muted }
 
     static let glyphSize: CGFloat = 22
-    static let height = TabBarGeometry.height - 2 * TabBarGeometry.inset
+    static let height = SpaceRow.height - 2 * SpaceRow.inset
 
     var body: some View {
         HStack(spacing: SpaceRow.nameStart - SpaceRow.nameLead - Self.glyphSize) {

@@ -3,18 +3,16 @@ import SwiftUI
 
 /// 06 · Mailboxes: All inboxes and the accounts, then the selected account's Split Inbox,
 /// mailboxes and labels, in the engine's order as the Mac's sidebar lists them; with All
-/// inboxes selected, every account's mailboxes. Each opens its list. Edit puts the accounts
-/// in order (06 · Mailboxes · Edit accounts).
+/// inboxes selected, every account's mailboxes. Each opens its list beside this one: it is a tab
+/// of an iPhone Duo's open screen (`DuoSplitView`); the phone and the iPad have the sidebar
+/// (`SidebarView`). Edit puts the accounts in order (06 · Mailboxes · Edit accounts).
 struct MailboxesView: View {
     @Environment(AppModel.self) private var app
-    @Binding var path: [MailboxNavigation.MailboxPage]
-    /// The Mailboxes tab tapped while open: back to this list, or up to its top.
-    @Environment(\.tabReselections) private var reselections
     @State private var scroll = ScrollPosition(edge: .top)
     @State private var labelEdit: LabelEdit?
     /// The labels folded, the labels inside them hidden (`LabelFolds`).
     @AppStorage(LabelFolds.key) private var folds = ""
-    /// Beside this list (an iPhone Duo's open screen), a mailbox opens there.
+    /// A mailbox opens beside this list.
     @Environment(\.opensMailbox) private var opensMailbox
     /// Debug builds open it at launch, for screenshots: `-EditAccounts YES`.
     @State private var isEditingAccounts = DemoLaunch.bool("EditAccounts")
@@ -28,21 +26,8 @@ struct MailboxesView: View {
     @State private var showsBlocked = UserDefaults.standard.string(forKey: "Present") == "blocked-senders"
     #endif
 
-    /// The inbox opened from here, which Gatekeeper is over.
-    private var gatekeeperKey: ListingKey? {
-        guard case .mailbox(let key) = path.first else { return nil }
-        return key
-    }
-
-    private var gatekeeper: GatekeeperPlace {
-        let under = path.prefix { $0 != .gatekeeper }.filter { if case .thread = $0 { false } else { true } }
-        return GatekeeperPlace(
-            key: gatekeeperKey, open: { path = under + [.gatekeeper] }, leaveThread: { path = under + [.gatekeeper] }, close: { path = under }
-        )
-    }
-
     var body: some View {
-        NavigationStack(path: $path) {
+        NavigationStack {
             Group {
                 if isEditingAccounts {
                     AccountOrderList()
@@ -75,29 +60,17 @@ struct MailboxesView: View {
                     .pullToRefresh { await refresh(); return nil }
                     // The page's slide (a fade with Reduce Motion) when another Space shows.
                     .animation(.smooth(duration: 0.3), value: app.activeSpace)
-                    // MARK: Spaces: a sideways swipe steps. The phone switches in its bar
-                    // (`PhoneTabBarView`); beside a list (the Duo's open screen, which has the
-                    // system's bar), the switcher sits above the tabs.
+                    // MARK: Spaces: a sideways swipe steps; the switcher sits above the tabs.
                     .stepsSpaces { swipedForward = $0 > 0 }
                     .safeAreaInset(edge: .bottom) {
-                        if opensMailbox != nil {
-                            SpaceSwitcher()
-                                .padding(.leading, FloatingChrome.margin)
-                                .padding(.trailing, FloatingChrome.margin + Self.composeRoom)
-                                .padding(.bottom, 12)
-                        }
+                        SpaceSwitcher()
+                            .padding(.leading, FloatingChrome.margin)
+                            .padding(.trailing, FloatingChrome.margin + Self.composeRoom)
+                            .padding(.bottom, 12)
                     }
                 }
             }
-            .clearsTabBar()
             .background(Color.bgList)
-            .onChange(of: reselections) {
-                if !path.isEmpty {
-                    path.removeLast(path.count)
-                } else {
-                    withAnimation(.smooth) { scroll.scrollTo(edge: .top) }
-                }
-            }
             .navigationTitle("Mailboxes")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -109,18 +82,6 @@ struct MailboxesView: View {
                         .accessibilityHidden(true)
                 }
                 .sharedBackgroundVisibility(.hidden)
-            }
-            .navigationDestination(for: MailboxNavigation.MailboxPage.self) { page in
-                Group {
-                    switch page {
-                    case .mailbox(let key): MailboxListView(key: key, usesMailboxPath: true)
-                    case .scheduled(let list): ScheduledView(list: list)
-                    case .thread(let id): ThreadView(id: id).environment(\.asksAboutSender, path.contains(.gatekeeper))
-                    case .gatekeeper: GatekeeperView(key: gatekeeperKey).environment(\.pushesMailboxPages, true)
-                    case .templates: TemplatesView()
-                    }
-                }
-                .environment(\.gatekeeper, gatekeeper)
             }
             .task { await app.loadTemplates() }
             .task(id: app.accountID) {
@@ -160,50 +121,15 @@ struct MailboxesView: View {
         }
         // The bar's items as the Inbox draws its own, over the stack at the very same places
         // (the account, the title, the button on the right), so nothing moves between the
-        // tabs. A mailbox pushed over the list has the system's bar.
+        // tabs.
         .overlay(alignment: .top) {
-            if path.isEmpty {
-                header
-                    .transition(.opacity)
-                    // Before the page under it, as the bar's items were.
-                    .accessibilitySortPriority(1)
-            }
+            header
+                // Before the page under it, as the bar's items were.
+                .accessibilitySortPriority(1)
         }
-        .animation(.smooth(duration: 0.25), value: path.isEmpty)
         #if DEBUG
         .sheet(isPresented: $showsBlocked) {
             NavigationStack { BlockedSendersView() }
-        }
-        // The demo launch's `-Mailbox drafts|trash|spam|scheduled` (with `-Tab mailboxes`): the
-        // work account's Drafts, Trash, Spam or Scheduled, for screenshots; `-DraftEdit draft-launch` then
-        // edits that draft and closes it, as a person would.
-        .task {
-            if DemoLaunch.string("Mailbox") == "scheduled", path.isEmpty {
-                let (account, now) = (SampleData.work.id, Date.now.milliseconds)
-                for (draft, hours) in [("draft-launch", Int64(1)), ("draft-audit", 26)] {
-                    guard let message = SampleData.draft(draft).map({ app.asSaved($0, account: account) }) else { continue }
-                    _ = await app.engine(for: account) {
-                        try $0.scheduleSend(accountId: account, message: message, draftId: draft, atMs: now + hours * 3_600_000)
-                    }
-                }
-                await app.loadScheduled(account)
-                openPage(.scheduled(ScheduledList(account: account)))
-                return
-            }
-            let demo: [String: Mailbox] = ["drafts": .drafts, "trash": .trash, "spam": .spam]
-            guard let mailbox = UserDefaults.standard.string(forKey: "Mailbox").flatMap({ demo[$0] }), path.isEmpty else { return }
-            openMailbox(ListingKey(account: SampleData.work.id, mailbox: mailbox))
-            guard let thread = UserDefaults.standard.string(forKey: "DraftEdit") else { return }
-            try? await Task.sleep(for: .seconds(1))
-            await app.openDraft(thread: MailThread.ID(account: SampleData.work.id, thread: thread))
-            guard let composer = app.composer else { return }
-            try? await Task.sleep(for: .seconds(1))
-            // The text part as the editor would have it, before the line typed.
-            if composer.text.isEmpty, let start = SampleData.draft(thread) { composer.text = DraftPreview.ownPart(start.body) }
-            composer.written += "<div>Sending the final numbers tonight.</div>"
-            composer.text += "\nSending the final numbers tonight."
-            composer.changed()
-            app.close(composer)
         }
         #endif
     }
@@ -225,11 +151,7 @@ struct MailboxesView: View {
     }
 
     private func openPage(_ page: MailboxNavigation.MailboxPage) {
-        if let opensMailbox {
-            opensMailbox(page)
-        } else {
-            path.append(page)
-        }
+        opensMailbox?(page)
     }
 
     // MARK: Accounts
@@ -509,12 +431,11 @@ struct MailboxesView: View {
 }
 
 #Preview {
-    @Previewable @State var path: [MailboxNavigation.MailboxPage] = []
-    MailboxesView(path: $path).environment(AppModel.sample())
+    MailboxesView().environment(AppModel.sample())
 }
 
 extension EnvironmentValues {
     /// Opens a mailbox's list, or the Scheduled one, beside Mailboxes (an iPhone Duo's open
-    /// screen) instead of pushing it.
+    /// screen).
     @Entry var opensMailbox: ((MailboxNavigation.MailboxPage) -> Void)? = nil
 }

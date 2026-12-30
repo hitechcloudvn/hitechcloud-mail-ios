@@ -19,7 +19,7 @@ struct CaughtMailView: View {
                             .padding(.horizontal, 20)
                     }
                     ForEach(messages) { message in
-                        ThreadRow(thread: message, showsPlace: true)
+                        ThreadRow(thread: message, showsPlace: true, showsStar: false)
                             .accessibilityElement(children: .combine)
                     }
                 } else if isUnavailable {
