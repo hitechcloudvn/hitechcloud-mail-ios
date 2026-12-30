@@ -52,10 +52,10 @@ YOUR ACCOUNTS
 Gmail and Google Workspace, Outlook.com and Microsoft 365 through their own sign-in pages, and any other address with its IMAP and SMTP servers, found for you or typed in. Use several at once.
 
 SPLIT INBOX
-A Gmail account's Primary, Updates and Promotions sit side by side as chips, each with its unread count, and threads fall under Today and Earlier.
+A Gmail account's Primary, Updates and Promotions sit side by side as chips, each with its unread count.
 
 THREADS THAT READ WELL
-Earlier messages fold into one line each; the latest opens in full with its attachments. Done, Snooze, Reply and Forward float at the bottom of every thread.
+Earlier messages fold into one line each; the latest opens in full with its attachments. Done, trash and Mark as unread are at the top of a conversation; Reply, Reply all and Forward are at the bottom.
 
 SNOOZE AND REMINDERS
 Later today, tomorrow, this weekend or next week, each with the time it comes back, or any date and time. Turn on "Only if nobody replies" and it becomes a reminder.

@@ -27,10 +27,11 @@ An email app for iPhone and iPad written in Swift 6 and SwiftUI. It reads Gmail,
 ## Features
 
 - **Your accounts.** Gmail, Microsoft, JMAP and any address with IMAP and SMTP servers, found for you or typed in. Several at once, and one you don't need for now can be turned off. A Microsoft account can also open the shared mailboxes it has access to. See [Accounts](#accounts).
-- **Inbox categories.** Any account's inbox divided into People, Notifications and Newsletters, or Important and Other, as chips with their unread counts, or left whole, which is how it starts. Threads under Today and Earlier.
+- **Everything within reach.** Search is at the top of every list, your mailboxes, accounts, labels and Settings are in a drawer from the left, and Compose floats at the bottom right.
+- **Inbox categories.** Any account's inbox divided into People, Notifications and Newsletters, or Important and Other, as chips with their unread counts, or left whole, which is how it starts.
 - **Verified senders.** A company's own logo (BIMI) with a check when its certificate says the logo is theirs, and S/MIME and OpenPGP signatures checked. Sign and encrypt with your own certificate or key.
 - **Threads that read well.** The subject in Geist, its lines balanced as on the Mac, earlier messages folded into one line each, the latest in full with its attachments. Long web links have a compact confirmation with the complete address available before opening.
-- **One tap for the usual.** Done, Snooze, Reply and Forward float at the bottom of every thread.
+- **One tap for the usual.** Done, Move to trash and Mark as unread are at the top of a conversation, with Snooze in More, and Reply, Reply all and Forward at the bottom. In a list, tap the star, swipe a row, or tap a sender's picture to select several.
 - **Snooze and reminders.** Later today, tomorrow, this weekend or next week, each with the time it comes back, or any date and time; **Only if nobody replies** makes it a reminder.
 - **Writing.** From any account, recipients as chips, the signature under what you write, and a formatting bar.
 - **Templates.** Keep the messages you write often: add one while you write, or start a new message with it from Mailboxes › Templates.
