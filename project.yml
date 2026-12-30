@@ -6,7 +6,7 @@ options:
   deploymentTarget:
     iOS: "26.0"
   createIntermediateGroups: true
-  # English is the source; the other 24 languages come from the string catalogs
+  # English is the source; the other 25 languages come from the string catalogs
   # (HiTechCloudMail/Resources/*.xcstrings), which XcodeGen reads into the project's knownRegions.
   developmentLanguage: en
 # The mail engine (Rust, github.com/hitechcloudvn/hitechcloud-mail-desktop-core): its Swift package at a release, which

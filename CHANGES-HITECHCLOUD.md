@@ -13,7 +13,7 @@ Upstream base: nimbra-mail/ios at commit `184220a2415ebb8779e379125128e759f531a4
 ## 2026-12-27: v1.0.0-hitechcloud.1
 
 1. Name: "Nimbra" is "HiTechCloud Mail" everywhere people read it (app name, Settings,
-   notifications, all 25 languages in the string catalogs, docs). Code identifiers follow
+   notifications, all 26 languages in the string catalogs, docs). Code identifiers follow
    (`NimbraX` → `HiTechCloudMailX`, the Xcode target, scheme, folders and tests).
 2. Identifiers: bundle id `vn.hitechcloud.mail` (extension `vn.hitechcloud.mail.NotificationService`,
    tests `vn.hitechcloud.mail.tests`), App Group `group.vn.hitechcloud.mail`, Keychain group
