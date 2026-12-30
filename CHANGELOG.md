@@ -4,6 +4,12 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+### Fixed
+- **Adding an account works in a copy you signed yourself.** The unsigned IPA, signed with another certificate, could not keep a sign-in: it asked for HiTechCloud's own Keychain group. It now uses the groups of the certificate it is signed with. Copies signed by HiTechCloud keep everything where it was.
+
+### New
+- **An IPA without extensions.** Each release has a second unsigned IPA without the notification extension, for a certificate that covers a single app ID.
+
 ## [1.0.0-hitechcloud.5] - 2026-12-30
 
 ### Fixed

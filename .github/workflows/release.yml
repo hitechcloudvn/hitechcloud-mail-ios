@@ -1,7 +1,9 @@
 name: Release
 
 # HiTechCloud Mail for iOS: builds an UNSIGNED IPA from a tag (v<version>-hitechcloud.<n>)
-# and publishes it with the source on the GitHub release.
+# and publishes it with the source on the GitHub release, with a second one without the
+# notification extension for certificates that cover a single app ID. A manual run without a
+# tag builds the same files as a workflow artifact and publishes nothing.
 #
 # The IPA is not signed: it does not install on an iPhone as it is. Signing it (or
 # shipping through TestFlight and the App Store) needs HiTechCloud's own Apple Developer
@@ -15,8 +17,8 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Tag to release (it must exist), like v1.0.0-hitechcloud.1
-        required: true
+        description: Tag to release (it must exist), like v1.0.0-hitechcloud.1. Empty only builds.
+        required: false
         type: string
 
 permissions:
@@ -32,7 +34,7 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 90
     env:
-      TAG: ${{ inputs.tag || github.ref_name }}
+      TAG: ${{ inputs.tag || (github.ref_type == 'tag' && github.ref_name) || 'v0.0.0-test' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -59,10 +61,27 @@ jobs:
           work="$RUNNER_TEMP/ipa"
           mkdir -p "$work/Payload"
           cp -R "$RUNNER_TEMP/HiTechCloudMail.xcarchive/Products/Applications/HiTechCloudMail.app" "$work/Payload/"
+          app="$work/Payload/HiTechCloudMail.app"
+          for bin in "$app/HiTechCloudMail" "$app/PlugIns/NotificationService.appex/NotificationService"; do
+            [ "$(lipo -archs "$bin")" = arm64 ]
+            xcrun vtool -show-build "$bin" | grep -E 'platform IOS$'
+          done
+          [ "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = vn.hitechcloud.mail ]
           (cd "$work" && zip -qry "$GITHUB_WORKSPACE/HiTechCloudMail-$version-unsigned.ipa" Payload)
-          shasum -a 256 "HiTechCloudMail-$version-unsigned.ipa" > SHA256SUMS.txt
+          rm -R "$app/PlugIns"
+          (cd "$work" && zip -qry "$GITHUB_WORKSPACE/HiTechCloudMail-$version-unsigned-no-extensions.ipa" Payload)
+          shasum -a 256 HiTechCloudMail-*.ipa > SHA256SUMS.txt
           cat SHA256SUMS.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: github.ref_type != 'tag' && !inputs.tag
+        with:
+          name: ios-unsigned
+          path: |
+            HiTechCloudMail-*.ipa
+            SHA256SUMS.txt
+          retention-days: 7
       - name: Publish the release
+        if: github.ref_type == 'tag' || inputs.tag
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -77,6 +96,8 @@ jobs:
           **The IPA is NOT signed.** It does not install on an iPhone as it is: it is the
           built app for review, or for re-signing with an Apple Developer account. Builds for
           the App Store and TestFlight need HiTechCloud's own Apple Developer account.
+          HiTechCloudMail-$version-unsigned-no-extensions.ipa is the same app without its
+          notification extension, for a certificate that covers a single app ID.
 
           The mail engine is hitechcloud-mail-desktop-core (Swift package, pinned in project.yml).
           Push is off in this build (no push server is deployed yet). Gmail and Outlook sign-in
@@ -85,8 +106,8 @@ jobs:
           EOF
           # /hitechcloud:keep
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" HiTechCloudMail-*-unsigned.ipa SHA256SUMS.txt --clobber
+            gh release upload "$TAG" HiTechCloudMail-*.ipa SHA256SUMS.txt --clobber
           else
-            gh release create "$TAG" HiTechCloudMail-*-unsigned.ipa SHA256SUMS.txt \
+            gh release create "$TAG" HiTechCloudMail-*.ipa SHA256SUMS.txt \
               --title "HiTechCloud Mail for iOS $version (unsigned)" --notes-file notes.md --prerelease
           fi

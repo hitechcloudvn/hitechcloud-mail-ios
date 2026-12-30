@@ -49,6 +49,9 @@ Upstream base: nimbra-mail/ios at commit `184220a2415ebb8779e379125128e759f531a4
 1. **Verified brands.** A blue check beside a sender whose logo a Verified Mark Certificate
    proves to be theirs, and whose it is in the message's details. It needs HiTechCloud's core
    `0.1.142-hitechcloud.1`.
+2. **Re-signed copies.** `Shared/Signing.swift` reads the App Group and the Keychain group from the
+   provisioning profile the app was signed with, so an IPA signed with another certificate can
+   keep a sign-in. Releases also carry `-unsigned-no-extensions.ipa`, without `PlugIns/`.
 
 ## Following upstream
 
