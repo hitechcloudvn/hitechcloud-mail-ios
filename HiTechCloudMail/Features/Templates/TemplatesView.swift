@@ -13,7 +13,6 @@ struct TemplatesView: View {
     var body: some View {
         let isEmpty = app.templates.isEmpty && shelf.deleted == nil
         ScrollView {
-            if isPhoneLayout { PhoneListTitle(title: Text("Templates")) }
             if !isEmpty {
                 list
             } else if isListed {
@@ -21,10 +20,14 @@ struct TemplatesView: View {
             }
         }
         .safeAreaBar(edge: .top) {
-            if !isEmpty {
-                TemplateSearchField(query: $shelf.query, isFocused: $isSearching)
-                    .padding(.top, 4)
-                    .padding(.bottom, 12)
+            VStack(spacing: 0) {
+                // The phone's bar searches the mail, so the page says its name under it.
+                if isPhoneLayout { PhoneListTitle(title: Text("Templates")) }
+                if !isEmpty {
+                    TemplateSearchField(query: $shelf.query, isFocused: $isSearching)
+                        .padding(.top, 4)
+                        .padding(.bottom, 12)
+                }
             }
         }
         .scrollDismissesKeyboard(.immediately)

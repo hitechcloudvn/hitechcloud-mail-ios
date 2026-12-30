@@ -38,4 +38,9 @@ for pair in vi:vi_VN en:en_US; do
   shot "$language-scheduled" -Mailbox scheduled
   shot "$language-templates" -Mailbox templates
   shot "$language-add-account" -Present add-account
+  xcrun simctl ui booted content_size accessibility-medium
+  shot "$language-inbox-large-text"
+  shot "$language-drawer-large-text" -Drawer YES
+  wait=10 shot "$language-thread-large-text" -OpenThread first
+  xcrun simctl ui booted content_size large
 done

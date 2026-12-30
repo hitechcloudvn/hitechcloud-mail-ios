@@ -85,7 +85,9 @@ struct PhoneDrawer: View {
                         .transition(.opacity)
                     SidebarView(list: $list, closing: closing, hide: close)
                         .frame(width: width)
-                        .glassEffect(.regular, in: .rect(cornerRadius: 26))
+                        // Of the page's own colour, so the darkened mail under it does not
+                        // grey its rows.
+                        .glassEffect(.regular.tint(Color.bgList.opacity(0.8)), in: .rect(cornerRadius: 26))
                         .padding(Self.margin)
                         // The finger's way; fading in place under Reduce Motion once let go.
                         .offset(x: layoutDirection == .rightToLeft ? -drawer.offset : drawer.offset)

@@ -46,7 +46,7 @@ struct InboxView: View {
                 InboxListTitle()
                 if app.inboxHasSplit, !(zeroIsBare && app.isWholeInboxZero) {
                     SplitChips()
-                        .padding(.top, 4)
+                        .padding(.top, 8)
                         .padding(.bottom, 12)
                 }
                 GatekeeperLine(key: app.inboxKey, overZero: threads.isEmpty && listing?.isListed == true)
