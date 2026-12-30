@@ -79,8 +79,9 @@ jobs:
           the App Store and TestFlight need HiTechCloud's own Apple Developer account.
 
           The mail engine is hitechcloud-mail-desktop-core (Swift package, pinned in project.yml).
-          Push is off in this build (no push server is deployed yet), as are Google and
-          Microsoft sign-in until HiTechCloud's own OAuth client ids are configured.
+          Push is off in this build (no push server is deployed yet). Gmail and Outlook sign-in
+          go through HiTechCloud ID and work once HiTechCloud turns them on; until then Gmail
+          is added with an app password.
           EOF
           # /hitechcloud:keep
           if gh release view "$TAG" >/dev/null 2>&1; then
