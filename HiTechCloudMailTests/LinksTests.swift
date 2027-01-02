@@ -34,6 +34,19 @@ struct LinksTests {
         #expect(!engine.calls.contains { call in changes.contains { call.hasPrefix($0) } })
     }
 
+    @Test func aMailtoLinkThatStartsTheAppWaitsForItToBeOpen() async throws {
+        let app = Fixture.app(FakeEngine(accounts: [Fixture.gmail]))
+        app.openLink(try #require(URL(string: "mailto:ben@example.com?subject=Lunch")))
+        #expect(app.composer == nil)
+        app.isSearching = true
+        await app.start()
+        let composer = try #require(app.composer)
+        #expect(composer.to == ["ben@example.com"])
+        #expect(composer.subject == "Lunch")
+        #expect(!app.isSearching)
+        #expect(app.waitingLink == nil)
+    }
+
     @Test func aLinkNoAccountHasSaysSo() async {
         let app = Fixture.app(FakeEngine(accounts: [Fixture.gmail]))
         await app.start()

@@ -329,10 +329,11 @@ enum SwatchImage {
 
 // MARK: - The sheet and the delete confirm
 
-/// New Space (from + or Settings) or Edit Space (Rename…, Edit in Settings).
+/// New Space (from + or Settings) or Edit Space (Rename…).
 enum SpaceSheetMode: Identifiable {
     /// `shows`: the new Space is shown once made (the switcher's +), not from Settings.
-    case new(shows: Bool)
+    /// `moving`: the accounts already checked.
+    case new(shows: Bool, moving: [Account.ID] = [])
     case edit(HiTechCloudMailCore.Space)
 
     var id: String {

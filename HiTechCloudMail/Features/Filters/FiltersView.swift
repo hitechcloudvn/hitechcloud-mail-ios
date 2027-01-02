@@ -1,7 +1,7 @@
 import HiTechCloudMailCore
 import SwiftUI
 
-/// Settings › Filters: each account's filters, in the order they run, and New filter under
+/// Settings › Filters and blocking › Filters: each account's filters, in the order they run, and New filter under
 /// them. A tap opens one; a swipe deletes it, with Undo.
 struct FiltersView: View {
     @Environment(AppModel.self) private var app

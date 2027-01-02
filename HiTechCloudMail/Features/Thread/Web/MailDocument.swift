@@ -18,13 +18,21 @@ nonisolated enum MailDocument {
     /// width.
     static let defaults = ":where(html){font:17px/1.55 -apple-system,'Helvetica Neue',Arial,sans-serif;overflow-wrap:break-word}"
         // iOS would enlarge the text of a page fitted to the width, past its line height.
-        + "html{padding:0 20px!important;-webkit-text-size-adjust:none!important;text-size-adjust:none!important}"
+        + "html{-webkit-text-size-adjust:none!important;text-size-adjust:none!important}"
+        // Many newsletters, and the replies that quote them, reset `html` and `body` with
+        // `!important` too, and come later: the ids nothing has make this rule win. The
+        // reset's 100% width would add the space to the screen's width, and its 100%
+        // height would hide the mail's own.
+        + "html:not(#_#_#_){padding:0 20px!important;width:auto!important;height:auto!important}"
         + "body{margin:0!important}"
         + ":where(pre,code,tt){font-family:ui-monospace,Menlo,monospace;font-size:0.92em}"
         // Code wraps, as Spark and Mail do. A diff's long lines (GitHub, CodeRabbit) would
         // otherwise make the page several screens wide, and `mail_fit.js` would shrink
         // the whole mail to that width until its text could not be read.
         + "pre{white-space:pre-wrap!important;overflow-wrap:anywhere!important}"
+        // Google Docs keeps the line breaks around the paragraph inside each list item, which
+        // would put the bullet a line above its text.
+        + "li:has(>p){white-space:normal!important}"
         + ":where(img){max-width:100%;height:auto}"
         // In a table, an image capped at 100% counts as no width when the cell is sized, so a
         // small one (GitHub's 20 px avatar beside its text) is squeezed to a sliver. There it

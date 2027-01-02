@@ -35,7 +35,7 @@ nonisolated extension MailEngine {
     }
 }
 
-/// One row per message (Settings › Appearance › Group messages into conversations, off), as
+/// One row per message (Settings › Lists and swipes › Group messages into conversations, off), as
 /// on the Mac. A row is then one email, with an id of its own that the engine takes wherever
 /// a thread's goes: reading, answering, Done, Trash, labels and read are that email's alone;
 /// Snooze and Remind me are its conversation's. The engine keeps none of these lists on the
@@ -161,7 +161,7 @@ extension AppModel {
 
     /// The accounts of the Space shown that have `mailbox`, as the engine's own every-account
     /// lists take them.
-    private func accounts(with mailbox: Mailbox) -> [Account.ID] {
+    func accounts(with mailbox: Mailbox) -> [Account.ID] {
         let split = SplitCategory(mailbox)
         return spaceAccounts.filter { account in
             if let split { return splits(account.id).contains(split) }
@@ -247,9 +247,11 @@ extension AppModel {
             next[id] = page.next
         }
         everyMessagesNext[mailbox] = next
-        let listed = Set((listings[key]?.threads ?? []).map(\.id))
+        // Read before the change: `listings` read while it is being changed stops the app.
+        let current = listings[key]?.threads ?? []
+        let listed = Set(current.map(\.id))
         let rows = keepingOutLeft(added, in: key, fresh: false).filter { !listed.contains($0.id) }
-        listings[key]?.threads = ((listings[key]?.threads ?? []) + rows).sorted { $0.date > $1.date }
+        listings[key]?.threads = (current + rows).sorted { $0.date > $1.date }
         listings[key]?.nextPage = next.isEmpty ? nil : Self.moreMessages
         askAttachmentFlags(key)
     }
@@ -281,6 +283,7 @@ extension AppModel {
         preparing?.cancel()
         readingAhead?.cancel()
         listings = [:]
+        forgetSenderGroups()
         selection = nil
         searchResults = []
         searchNextPages = [:]

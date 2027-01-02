@@ -192,8 +192,10 @@ extension AppModel {
     /// two accounts.
     func spaceChanged() {
         spaceGeneration += 1
+        reconnecting = []
         let every = listings.keys.filter(\.isEveryAccount)
         for key in every { listings[key] = nil }
+        forgetSenderGroups { $0.isEveryAccount || !spaceAccountIDs.contains($0.account) }
         everyPerAccount = [:]
         allInboxesParts = [:]
         everyMessagesNext = [:]
@@ -203,6 +205,7 @@ extension AppModel {
         // What Search found was another Space's mail.
         searchResults = []
         searchNextPages = [:]
+        searchHub = SearchHub()
         people = []
     }
 

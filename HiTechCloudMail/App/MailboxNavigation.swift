@@ -8,6 +8,8 @@ nonisolated struct MailboxNavigation {
         case gatekeeper
         /// The mail templates (`TemplatesView`), every account's.
         case templates
+        /// The conversations of a group, over the list it is in (`SenderGroupView`).
+        case senderGroup(SenderGroupRef)
     }
 
     var tab: AppTab = .inbox
@@ -15,6 +17,8 @@ nonisolated struct MailboxNavigation {
     var mailboxPath: [MailboxPage] = []
     /// Gatekeeper is open over the Inbox, under the thread if there is one.
     var showsInboxGatekeeper = false
+    /// The group open over the Inbox, under the thread if there is one.
+    var inboxGroup: SenderGroupRef?
 
     init(tab: AppTab = .inbox, mailbox: ListingKey? = nil, inboxThread: MailThread.ID? = nil) {
         self.tab = tab
@@ -25,8 +29,7 @@ nonisolated struct MailboxNavigation {
     /// The mailbox opened from Mailboxes, also while the Inbox tab is shown.
     var mailbox: ListingKey? {
         get {
-            guard case .mailbox(let key) = mailboxPath.first else { return nil }
-            return key
+            mailboxPath.firstMailbox
         }
         set {
             if newValue != mailbox || (newValue == nil && (scheduled != nil || showsTemplates)) { mailboxPath = newValue.map { [.mailbox($0)] } ?? [] }
@@ -52,7 +55,10 @@ nonisolated struct MailboxNavigation {
         }
         set {
             guard let mailbox else { return }
-            mailboxPath = [.mailbox(mailbox)] + (mailboxPath.contains(.gatekeeper) ? [.gatekeeper] : []) + newValue.map(MailboxPage.thread)
+            let under = mailboxPath.dropFirst().filter { page in
+                if case .thread = page { false } else { true }
+            }
+            mailboxPath = [.mailbox(mailbox)] + under + newValue.map(MailboxPage.thread)
         }
     }
 
@@ -68,14 +74,25 @@ nonisolated struct MailboxNavigation {
 
     /// The Inbox's stack: Gatekeeper when it is open, then the threads.
     var inboxPages: [MailboxPage] {
-        get { (showsInboxGatekeeper ? [.gatekeeper] : []) + inboxPath.map(MailboxPage.thread) }
+        get {
+            (showsInboxGatekeeper ? [.gatekeeper] : []) + (inboxGroup.map { [.senderGroup($0)] } ?? [])
+                + inboxPath.map(MailboxPage.thread)
+        }
         set {
             showsInboxGatekeeper = newValue.contains(.gatekeeper)
+            inboxGroup = newValue.lazy.compactMap { page in
+                if case .senderGroup(let ref) = page { ref } else { nil }
+            }.first
             inboxPath = newValue.compactMap { page in
                 guard case .thread(let id) = page else { return nil }
                 return id
             }
         }
+    }
+
+    /// The Inbox lists `key` now: a group left open in another inbox goes.
+    mutating func leaveInboxGroup(for key: ListingKey?) {
+        if let group = inboxGroup, group.key != key { inboxGroup = nil }
     }
 
     /// Gatekeeper is open over the list shown, where the thread is beside it.
@@ -92,6 +109,29 @@ nonisolated struct MailboxNavigation {
             switch list {
             case .inbox: showsInboxGatekeeper = newValue
             case .listing(let key): mailboxPath = [.mailbox(key)] + (newValue ? [.gatekeeper] : []) + mailboxThreadPath.map(MailboxPage.thread)
+            case .scheduled, .templates: break
+            }
+        }
+    }
+
+    /// The group open over the list shown, where the thread is beside it.
+    var listGroup: SenderGroupRef? {
+        get {
+            switch list {
+            case .inbox: inboxGroup
+            case .listing: mailboxPath.lazy.compactMap { page in
+                if case .senderGroup(let ref) = page { ref } else { nil }
+            }.first
+            case .scheduled, .templates: nil
+            }
+        }
+        set {
+            guard newValue != listGroup else { return }
+            switch list {
+            case .inbox: inboxGroup = newValue
+            case .listing(let key):
+                let under: [MailboxPage] = mailboxPath.contains(.gatekeeper) ? [.gatekeeper] : []
+                mailboxPath = [.mailbox(key)] + under + (newValue.map { [.senderGroup($0)] } ?? []) + mailboxThreadPath.map(MailboxPage.thread)
             case .scheduled, .templates: break
             }
         }
@@ -156,7 +196,16 @@ nonisolated struct MailboxNavigation {
             if changed {
                 readerThread = nil
                 showsInboxGatekeeper = false
+                inboxGroup = nil
             }
         }
+    }
+}
+
+extension [MailboxNavigation.MailboxPage] {
+    /// The mailbox whose list the stack starts with.
+    nonisolated var firstMailbox: ListingKey? {
+        guard case .mailbox(let key) = first else { return nil }
+        return key
     }
 }

@@ -27,8 +27,14 @@ enum FloatingChrome {
     static let glyphSize: CGFloat = 20
     /// From the screen's edges, level with the system bar's items.
     static let margin: CGFloat = 16
-    /// Between two glass buttons side by side (Search and More, a Duo thread's Star and More).
+    /// Between two glass buttons side by side (Search and More, a thread's arrows and the glass
+    /// after them).
     static let itemGap: CGFloat = 12
+    /// A thread's two arrows on one glass.
+    static let pairWidth: CGFloat = 84
+    /// The narrowest page whose thread has its arrows in the phone's top bar, beside Back and
+    /// its actions; under it they are in More.
+    static let arrowsWidth: CGFloat = 375
     /// Between the title and the buttons beside it.
     static let titleGap: CGFloat = 12
     /// Between the account and the title beside it, on a narrow screen (Figma: 📱 iPhone
@@ -61,7 +67,7 @@ extension EnvironmentValues {
 extension AppModel {
     /// The whole Inbox is empty and listed (not just one of its categories).
     var isWholeInboxZero: Bool {
-        split == nil && inboxThreads.isEmpty && inboxListing?.isListed == true
+        split == nil && inboxThreads.isEmpty && inboxListing?.isListed == true && inboxAccountsToSignIn.isEmpty
     }
 }
 
@@ -69,10 +75,20 @@ extension AppModel {
 nonisolated enum InboxHeaderContent: Equatable {
     /// The list's own: the search bar, or a column's account, title, Search and More.
     case list
-    /// A thread's Back and its actions.
+    /// A thread's Back, its arrows and its actions.
     case thread(MailThread.ID)
     /// Gatekeeper's Back and title.
     case gatekeeper
+    /// An open group's Back and title: whom its conversations are with.
+    case senderGroup(String, spoken: String)
+
+    /// A page under the Inbox's list with Back and a title only.
+    var isTitled: Bool {
+        switch self {
+        case .gatekeeper, .senderGroup: true
+        case .list, .thread: false
+        }
+    }
 }
 
 /// The Inbox's header row's state: what it shows, and each thread's trailing views as that
@@ -105,7 +121,7 @@ final class InboxHeader {
         /// The thread's driver: a thread popped late never removes the views of the same
         /// thread pushed again.
         let owner: ObjectIdentifier
-        /// The thread's actions, then its More.
+        /// The thread's arrows, then its actions (the phone's, with More) or Star.
         let first: AnyView
         let second: AnyView
     }
@@ -182,11 +198,10 @@ extension View {
     }
 
     /// A thread's top bar: under a header row, that row's Back, `first` and `second` (the
-    /// bar stays, empty); elsewhere, the system's Back and the two on their glass in the bar:
-    /// one capsule for the phone's actions and More (`isPhoneLayout`), a circle each for a
-    /// Duo's Star and More. Each is a button or a menu whose label is a `ChromeIcon`; the glass
-    /// is the row's. `title`, the subject once it has scrolled out of sight, sits between them
-    /// in the system's bar.
+    /// bar stays, empty); elsewhere, the system's Back and the two in the bar: the arrows and
+    /// Star on their glass, or as the phone's thread draws them, glass included: the arrows and
+    /// a capsule of its actions (`isPhoneLayout`). `title`, the subject once it has scrolled
+    /// out of sight, sits between them in the system's bar.
     func floatingChrome<First: View, Second: View>(
         thread: MailThread.ID,
         title: String?,
@@ -240,14 +255,14 @@ private struct FloatingChromeModifier<First: View, Second: View>: ViewModifier {
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
                         if isPhoneLayout {
-                            HStack(spacing: 0) {
+                            // Each on a glass of its own already (`ThreadView`).
+                            HStack(spacing: FloatingChrome.itemGap) {
                                 first
                                 second
                             }
-                            .glassEffect(.regular.interactive(), in: .capsule)
                         } else {
                             HStack(spacing: FloatingChrome.itemGap) {
-                                first.chromeGlass()
+                                first.chromeGlass(width: FloatingChrome.pairWidth)
                                 second.chromeGlass()
                             }
                         }
@@ -325,8 +340,12 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
         zeroIsBare && header.shown == .list && app.isWholeInboxZero
     }
 
+    private var isThread: Bool {
+        if case .thread = header.shown { true } else { false }
+    }
+
     private var hidesListActions: Bool {
-        header.shown == .gatekeeper || (titleOnly && !showsDuoInboxListActions)
+        header.shown.isTitled || (titleOnly && !showsDuoInboxListActions)
     }
 
     @ViewBuilder
@@ -379,7 +398,8 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
             if hidesListActions {
                 placeholder
             } else {
-                slot { first }
+                // A thread's arrows are two.
+                slot(width: isThread ? FloatingChrome.pairWidth : FloatingChrome.itemSize) { first }
             }
             // A narrow column's Inbox leaves out More; the unfolded Duo keeps it.
             if hidesListActions {
@@ -394,15 +414,15 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
         Color.clear.frame(width: FloatingChrome.itemSize, height: FloatingChrome.itemSize)
     }
 
-    /// One glass circle; what is in it changes with the page.
+    /// One glass circle, or a wider capsule; what is in it changes with the page.
     @ViewBuilder
-    private func slot(@ViewBuilder _ content: () -> some View) -> some View {
+    private func slot(width: CGFloat = FloatingChrome.itemSize, @ViewBuilder _ content: () -> some View) -> some View {
         if header.reservesSpace {
             ZStack { content() }
                 .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-                .chromeGlass()
+                .chromeGlass(width: width)
         } else {
-            ZStack { content() }.chromeGlass()
+            ZStack { content() }.chromeGlass(width: width)
         }
     }
 
@@ -414,7 +434,7 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
         switch header.shown {
         case .list:
             listLeading.transition(transition)
-        case .thread, .gatekeeper:
+        case .thread, .gatekeeper, .senderGroup:
             HeaderBackButton(action: back).transition(transition)
         }
     }
@@ -427,6 +447,9 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
             EmptyView()
         case .gatekeeper:
             NavTitle(title: Text("Gatekeeper")).minimumScaleFactor(0.6).transition(transition)
+        case .senderGroup(let name, let spoken):
+            NavTitle(title: Text(verbatim: name)).minimumScaleFactor(0.6).transition(transition)
+                .accessibilityLabel(Text(verbatim: spoken))
         }
     }
 
@@ -434,7 +457,7 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
         switch header.shown {
         case .list:
             listFirst.transition(transition)
-        case .thread, .gatekeeper:
+        case .thread, .gatekeeper, .senderGroup:
             EmptyView()
         }
     }
@@ -443,19 +466,19 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
         switch header.shown {
         case .list:
             listSecond.transition(transition)
-        case .thread, .gatekeeper:
+        case .thread, .gatekeeper, .senderGroup:
             EmptyView()
         }
     }
 }
 
 extension View {
-    /// A 44 pt circle of Liquid Glass under this view, answering a touch itself, as the
-    /// system's glass buttons do.
-    func chromeGlass() -> some View {
-        frame(width: FloatingChrome.itemSize, height: FloatingChrome.itemSize)
-            .contentShape(.circle)
-            .glassEffect(.regular.interactive(), in: .circle)
+    /// A 44 pt circle of Liquid Glass (a capsule when wider) under this view, answering a
+    /// touch itself, as the system's glass buttons do.
+    func chromeGlass(width: CGFloat = FloatingChrome.itemSize) -> some View {
+        frame(width: width, height: FloatingChrome.itemSize)
+            .contentShape(.capsule)
+            .glassEffect(.regular.interactive(), in: .capsule)
     }
 }
 
@@ -464,12 +487,13 @@ extension View {
 struct ChromeIcon: View {
     let icon: HiTechCloudMailIcon
     var color = Color.textPrimary
+    var width = FloatingChrome.itemSize
 
     var body: some View {
         Icon(icon, size: FloatingChrome.glyphSize)
             .foregroundStyle(color)
-            .frame(width: FloatingChrome.itemSize, height: FloatingChrome.itemSize)
-            .contentShape(.circle)
+            .frame(width: width, height: FloatingChrome.itemSize)
+            .contentShape(.capsule)
     }
 }
 
@@ -502,7 +526,10 @@ private struct InboxHeaderDriver: UIViewControllerRepresentable {
 
     func updateUIViewController(_ controller: Controller, context: Context) {
         controller.header = header
+        // A group's count changes while its page is up: the row follows.
+        let retitled = if case .senderGroup = content { controller.content != content && controller.viewIfLoaded?.window != nil } else { false }
         controller.content = content
+        if retitled { header?.show(content, alongside: nil) }
         if case .thread(let id) = content, let buttons, let header {
             header.setBar(
                 .init(owner: ObjectIdentifier(controller), first: buttons.first, second: buttons.second),
@@ -534,12 +561,23 @@ private struct InboxHeaderDriver: UIViewControllerRepresentable {
         /// The stack's child this page is (SwiftUI's hosting controller).
         private var page: UIViewController? { stackChild(of: self) }
 
+        /// That page, kept for a thread leaving it for the next one, already out of it.
+        private weak var ownPage: UIViewController?
+
+        /// The next thread has taken this one's place in the same page: the bar and the swipe
+        /// are its own now.
+        private var isReplaced: Bool {
+            guard let ownPage, navigation?.topViewController === ownPage else { return false }
+            return Self.hasRow(ownPage, besides: self)
+        }
+
         /// A popped page has left its stack by `viewDidDisappear`.
         private weak var navigation: UINavigationController?
 
         override func viewWillAppear(_ animated: Bool) {
             super.viewWillAppear(animated)
             navigation = page?.parent as? UINavigationController
+            ownPage = page
             // With the push or pop that brings the page up, from its start; a cancelled
             // swipe away from it brings it up again. The stack's coordinator: a pushed
             // page's driver is added while the push starts, and is told it appears without
@@ -561,13 +599,13 @@ private struct InboxHeaderDriver: UIViewControllerRepresentable {
             super.viewWillDisappear(animated)
             // The next page's own bar takes touches again; a page with the row coming up
             // turns this off again just after.
-            guard hasRow else { return }
+            guard hasRow, !isReplaced else { return }
             navigation.map { Self.barTakesTouches(true, in: $0) }
         }
 
         override func viewDidDisappear(_ animated: Bool) {
             super.viewDidDisappear(animated)
-            guard hasRow, let navigation else { return }
+            guard hasRow, let navigation, !isReplaced else { return }
             // Popped, or another page over it: the stack's own swipe again (a thread puts
             // this back as it appears).
             SwipeBack.uninstall(from: navigation)
@@ -585,8 +623,8 @@ private struct InboxHeaderDriver: UIViewControllerRepresentable {
             }
         }
 
-        private static func hasRow(_ controller: UIViewController) -> Bool {
-            controller.children.contains { ($0 as? Controller)?.hasRow == true || hasRow($0) }
+        private static func hasRow(_ controller: UIViewController, besides other: Controller? = nil) -> Bool {
+            controller.children.contains { $0 !== other && (($0 as? Controller)?.hasRow == true || hasRow($0, besides: other)) }
         }
     }
 }

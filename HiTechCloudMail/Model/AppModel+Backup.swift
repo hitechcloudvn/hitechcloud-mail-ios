@@ -124,7 +124,7 @@ extension AppModel {
                 : String(localized: "Imported from “\(name)”. Add \(list), then import again to bring back their signatures.")
         }
         if !review.added.isEmpty {
-            sentence += " " + String(localized: "Sign in to \(listed(review.added)) in Settings › Accounts.")
+            sentence += " " + String(localized: "Sign in to \(listed(review.added)) in Settings.")
         }
         if review.filtersLeftOut > 0 {
             sentence += " " + String(localized: "\(Int(review.filtersLeftOut)) filters could not be added.", comment: "Settings › Backup, after importing.")

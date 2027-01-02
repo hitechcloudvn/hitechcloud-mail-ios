@@ -8,9 +8,19 @@ nonisolated struct Toast: Identifiable, Equatable, Sendable {
         case undoSend(UUID)
         /// Runs the undo given to `AppModel.show(_:undo:)` (Done, a block, a snooze).
         case undo(UUID)
+        /// Opens what the toast is about, once (`AppModel.show(_:undo:cancel:open:)`).
+        case open(UUID)
         /// Stops what a running action on many conversations has not sent yet
         /// (`AppModel.show(_:undo:cancel:)`); the toast stays up.
         case cancel(UUID)
+
+        /// Z runs it, as Undo in the Message menu.
+        var isUndo: Bool {
+            switch self {
+            case .undoSend, .undo: true
+            case .open, .cancel: false
+            }
+        }
     }
 
     let id = UUID()
@@ -21,14 +31,15 @@ nonisolated struct Toast: Identifiable, Equatable, Sendable {
     var duration: Duration?
     /// The time its action has (Undo send's window): the toast shows it running out.
     var countdown: ClosedRange<Date>?
-    /// Cancel, before `action`, while an action on many conversations runs.
+    /// Stop, before `action`, while an action on many conversations runs.
     var cancel: Action?
     /// How much of an action on many conversations has gone out (0 to 1): a ring takes the
     /// icon's place while it runs.
     var progress: Double?
-    /// Said of a filter (saved, deleted with Undo): Settings shows it while it is open
+    /// Said of what Settings changes (a filter deleted, an account moved to a Space): Settings
+    /// shows it while it is open
     /// (`AppModel.settingsToast`).
-    var isAboutFilters = false
+    var isForSettings = false
 
     init(
         icon: HiTechCloudMailIcon, text: String, action: Action? = nil, duration: Duration? = .seconds(4),

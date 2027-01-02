@@ -38,7 +38,7 @@ struct AdaptiveRoot: View {
         // action bar, as one opened from a list does (`ThreadToastHost`). The iPhone's fills
         // the screen, the iPad's is a sheet.
         .sheet(isPresented: isPhone ? .constant(false) : $app.isSearching) {
-            SearchView(isSheet: true)
+            SearchView()
                 .environment(\.threadToastHost, searchToasts)
                 .environment(\.isPhoneLayout, window.map { AppLayout(width: $0.width) == .compact } ?? false)
         }
@@ -82,6 +82,21 @@ struct AdaptiveRoot: View {
                 } else if layout == .regular, app.showsEveryAccount {
                     navigation.list = .listing(.allInboxes)
                 }
+            }
+            // The phone's Inbox shows the account picked in its drawer, or all of them. Before its
+            // layout comes up, and as another takes over.
+            let showsPhone = AppLayout(width: measured.width) == .compact
+                || DuoPosture.usesSinglePanePortrait(window: measured.size, isPhone: isPhone)
+            if app.inboxFollowsMailboxes != showsPhone {
+                let every = app.showsEveryAccount
+                app.inboxFollowsMailboxes = showsPhone
+                // A screenshot's `-EveryAccount` keeps what it asks for.
+                if DemoLaunch.string("EveryAccount") != nil { app.showsEveryAccount = every }
+            }
+            // Another layout takes over: it opens the thread that was on screen.
+            if let window, AppLayout(width: window.width) != AppLayout(width: measured.width),
+               let stepped = app.steppedThread, navigation.readerThread == stepped.from {
+                navigation.readerThread = stepped.to
             }
             window = measured
         }

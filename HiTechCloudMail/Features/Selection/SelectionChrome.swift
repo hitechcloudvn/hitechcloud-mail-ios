@@ -73,13 +73,15 @@ extension View {
     /// tab bar's place, which slides away, when `sitsOnTabBar`; the phone has them in its top
     /// bar instead, `PhoneSelectionBar`), the sheets and questions
     /// those actions open, and the selection ended when the list goes or changes.
-    func selectsThreads(in key: ListingKey?, sitsOnTabBar: Bool) -> some View {
-        modifier(SelectionBar(key: key, sitsOnTabBar: sitsOnTabBar))
+    /// `sender`: in an open group, whose.
+    func selectsThreads(in key: ListingKey?, sender: String? = nil, sitsOnTabBar: Bool) -> some View {
+        modifier(SelectionBar(key: key, sender: sender, sitsOnTabBar: sitsOnTabBar))
     }
 }
 
 private struct SelectionBar: ViewModifier {
     let key: ListingKey?
+    let sender: String?
     let sitsOnTabBar: Bool
     @Environment(AppModel.self) private var app
     /// The tabs' toast, shown over the bar rather than on it.
@@ -94,21 +96,18 @@ private struct SelectionBar: ViewModifier {
 
     func body(content: Content) -> some View {
         let selecting = app.isSelecting(in: key)
-        @Bindable var desk = sharedDesk ?? ownDesk
+        // Of an open group and the list under it, only the one picked in shows what is asked.
+        @Bindable var desk = sharedDesk.flatMap { $0.sender == sender ? $0 : nil } ?? ownDesk
         content
             .safeAreaBar(edge: .bottom) {
                 if selecting, !isPhoneLayout {
                     VStack(spacing: 8) {
-                        if sitsOnTabBar, toastHost != nil, let toast = app.windowToast {
-                            ToastView(toast: toast, bottomGap: 0) { action in
-                                Task { await app.run(action) }
-                            }
-                            .id(toast.id)
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                        if sitsOnTabBar, toastHost != nil, !app.windowToasts.isEmpty {
+                            ToastStack(bottomGap: 0)
                         }
                         SelectionActionBar(sitsOnTabBar: sitsOnTabBar, desk: desk)
                     }
-                    .animation(.smooth(duration: 0.25), value: app.windowToast)
+                    .animation(.smooth(duration: 0.25), value: app.windowToasts)
                     .onAppear { if sitsOnTabBar { toastHost?.show(by: Owner()) } }
                     .onDisappear { if sitsOnTabBar { toastHost?.leave(by: Owner()) } }
                     .transition(.move(edge: .bottom).combined(with: .opacity))

@@ -12,6 +12,7 @@ extension AppModel {
         guard !isClearingKeptMail else { return }
         isClearingKeptMail = true
         defer { isClearingKeptMail = false }
+        await stopSearchHub()
         await engine { engine in
             engine.clearKeptMail()
             try engine.clearAvatarCache()
@@ -20,6 +21,7 @@ extension AppModel {
         // Nothing is kept now, so no inbox is known to be empty until it is listed again.
         for account in allAccounts { firstSyncStore.forget(account.id) }
         listings = [:]
+        forgetSenderGroups()
         opened = [:]
         blockedSenders = [:]
         unreadable = []
@@ -31,6 +33,8 @@ extension AppModel {
         allInboxesParts = [:]
         everyMessagesNext = [:]
         people = []
+        forgetRecentSearches()
+        forgetReadMail()
         // What came from Apple Contacts goes too, and the switch goes off, as on the Mac.
         await systemContacts.reset()
         // A chosen picture is kept; the others come back as the engine has them.

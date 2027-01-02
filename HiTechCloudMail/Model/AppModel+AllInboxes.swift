@@ -20,7 +20,7 @@ nonisolated extension ListingKey {
 nonisolated struct AllInboxesPart: Sendable {
     let revision: Int
     let oldest: Date?
-    let hasMore: Bool
+    var hasMore: Bool
 }
 
 /// All inboxes (11 · All inboxes) and every account's other mailboxes (06 · Mailboxes ·
@@ -88,7 +88,11 @@ extension AppModel {
         guard generation == spaceGeneration, var listing = listings[.allInboxes],
               spaceAccounts.contains(where: { $0.id == account }) else { return }
         let limit = Int(everyPerAccount[.inbox] ?? Self.allInboxesPage)
+        // Read to its end here, the account's mail stays so while these rows meet it: the
+        // device may keep less of it than is listed.
+        let endStays = allInboxesParts[account]?.hasMore == false && listing.threads.contains { $0.id == threads.last?.id }
         mergeInboxPart(account, rows: threads, more: hasMore, revision: revision, into: &listing)
+        if endStays { allInboxesParts[account]?.hasMore = false }
         updateAllInboxesPaging(&listing, limit: limit)
         listings[.allInboxes] = listing
         askAttachmentFlags(.allInboxes)
@@ -146,6 +150,7 @@ extension AppModel {
     /// rows it had; all of them failing is the error.
     /// Network.
     func refreshEvery(_ mailbox: Mailbox) async {
+        forgetFoundMail(.every(mailbox))
         let key = ListingKey.every(mailbox)
         if listsMessages(mailbox) {
             let answers = gatekeeperGeneration

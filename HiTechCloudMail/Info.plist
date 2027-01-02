@@ -20,8 +20,10 @@
 	</dict>
 	<!-- The sign-in redirects: Google's iOS client (its id reversed) and Microsoft's
 	     msauth.<bundle id>. Only the sign-in session's own callback finishes a sign-in;
-	     the app opens no link with these schemes. Last, links to an email
-	     (hitechcloud-mail://message/…), which only ever show it (AppModel+Links.swift). -->
+	     the app opens no link with these schemes. Then links to an email
+	     (hitechcloud-mail://message/…), which only ever show it (AppModel+Links.swift). Last, email
+	     links (mailto:), which Apple asks of an app that can be the default mail app
+	     (docs/development.md). -->
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -46,6 +48,14 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>hitechcloud-mail</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>vn.hitechcloud.mail.mailto</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>mailto</string>
 			</array>
 		</dict>
 	</array>

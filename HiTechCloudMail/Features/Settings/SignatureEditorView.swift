@@ -2,14 +2,15 @@ import HiTechCloudMailCore
 import SwiftUI
 
 /// 08 · Settings · Signature: its name, whether it is the account's default, and its
-/// content as formatted text, as HTML, or previewed. Kept with the check; Back leaves it
-/// as it was. A new signature (`signatureID` nil) is added when it is kept.
+/// content as formatted text, as HTML, or previewed. Kept with the check; leaving without it
+/// asks first when something changed. A new signature (`signatureID` nil) is added when it is kept.
 struct SignatureEditorView: View {
     let accountID: Account.ID
     let signatureID: String?
 
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.closeSettings) private var closeSettings
     @Environment(\.fontResolutionContext) private var fontContext
 
     @State private var isLoaded = false
@@ -33,6 +34,10 @@ struct SignatureEditorView: View {
     @State private var asksForLink = false
     @State private var typedLink = ""
     @State private var confirmsDelete = false
+    /// The signature as it was read, to tell whether leaving loses anything.
+    @State private var original: Draft?
+    /// Asks before its changes are lost, then closes the page or the sheet.
+    @State private var leaving: Leaving?
 
     /// The font the signature's text is in, made bold or italic for those runs.
     private let font = HiTechCloudMailTextStyle.reading.font
@@ -85,6 +90,23 @@ struct SignatureEditorView: View {
                 .keyboardType(.URL)
             Button("Cancel", role: .cancel) { typedLink = "" }
             Button("Add") { addLink() }
+        }
+        .navigationBarBackButtonHidden(isChanged)
+        .toolbar {
+            if isChanged {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button { leaving = .page } label: {
+                        Label { Text("Back") } icon: { Icon(.back).foregroundStyle(Color.textPrimary) }
+                    }
+                }
+            }
+        }
+        .asksBeforeSheetCloses(isChanged) { leaving = .sheet }
+        .alert(Text("Discard your changes?"), isPresented: isLeaving, presenting: leaving) { way in
+            Button("Cancel", role: .cancel) {}
+            Button("Discard", role: .destructive) { leave(way) }
+        } message: { _ in
+            Text("The signature has not been saved.")
         }
         .onChange(of: mode) { old, new in switchMode(from: old, to: new) }
         .onChange(of: name) { _, new in
@@ -233,10 +255,15 @@ struct SignatureEditorView: View {
         picture = parts.picture
         selection = AttributedTextSelection()
         isRead = true
+        if original == nil { original = draft }
     }
 
     private func switchMode(from old: SignatureEditorMode, to new: SignatureEditorMode) {
-        if old == .text { source = writtenHTML }
+        if old == .text {
+            source = writtenHTML
+            // Left before its picture was read: what it was is still what is saved.
+            if original == nil, source == signature?.html { original = draft }
+        }
         if new == .text { readSource() }
     }
 
@@ -277,6 +304,37 @@ struct SignatureEditorView: View {
             var link = AttributedString(typedLink.trimmingCharacters(in: .whitespacesAndNewlines))
             SignatureHTML.styleLink(&link, url)
             text.replaceSelection(&selection, with: link)
+        }
+    }
+
+    // MARK: Leaving
+
+    /// What saving would keep.
+    private struct Draft: Equatable {
+        let name: String
+        let isDefault: Bool
+        let html: String
+    }
+
+    private enum Leaving { case page, sheet }
+
+    private var draft: Draft { Draft(name: name, isDefault: isDefault, html: currentHTML) }
+
+    private var isChanged: Bool {
+        guard let original, !isSaving else { return false }
+        // Its picture is being read again: what is written is not known for a moment.
+        return (mode != .text || isRead) && draft != original
+    }
+
+    private var isLeaving: Binding<Bool> {
+        Binding { leaving != nil } set: { if !$0 { leaving = nil } }
+    }
+
+    private func leave(_ way: Leaving) {
+        original = nil
+        switch way {
+        case .page: dismiss()
+        case .sheet: closeSettings?()
         }
     }
 

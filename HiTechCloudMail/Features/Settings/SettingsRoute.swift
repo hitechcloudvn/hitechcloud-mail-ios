@@ -3,6 +3,9 @@ import HiTechCloudMailCore
 
 /// The screens Settings pushes.
 nonisolated enum SettingsRoute: Hashable {
+    /// The accounts in their Spaces and their order, and one Space.
+    case accounts
+    case space(String)
     case account(Account.ID)
     /// A signature of the account, or a new one (`nil`).
     case signature(account: Account.ID, id: String?)
@@ -28,8 +31,11 @@ nonisolated enum SettingsRoute: Hashable {
     case key(String)
     case importPublicKey
     case notifications
-    /// Settings › Spaces.
-    case spaces
+    /// How lists look and what swipes do; how mail is shown; writing it; what sorts it.
+    case lists
+    case reading
+    case composing
+    case sorting
     /// The accounts' filters, one of them or a new one (nil), and the mail a search catches.
     case filters
     case filter(Account.ID, MailFilter.ID?)
@@ -44,13 +50,14 @@ nonisolated enum SettingsRoute: Hashable {
 
     #if DEBUG
     /// Debug builds open a screen of Settings at launch, for screenshots:
-    /// `-Present settings -SettingsScreen account|personal|signed-out|signature|addresses|addresses-imap|address|new-address|always-bcc|mailbox-behaviors|notifications|filters|new-filter|appearance|profile-pictures|images-from|privacy|about`,
+    /// `-Present settings -SettingsScreen account|accounts|personal|signed-out|signature|addresses|addresses-imap|address|new-address|always-bcc|mailbox-behaviors|notifications|lists|reading|composing|sorting|filters|new-filter|appearance|profile-pictures|images-from|privacy|about`,
     /// and `security|security-none|security-key|back-up-key|import-key|import-certificate|keys|key|key-changed`
     /// (`signed-out`: the account with its own servers, its password refused).
     static var atLaunch: [SettingsRoute] {
         let account = SampleData.work.id
         return switch UserDefaults.standard.string(forKey: "SettingsScreen") {
         case "account": [.account(account)]
+        case "accounts": [.accounts]
         case "personal": [.account(SampleData.personal.id)]
         case "signed-out": [.account(SampleData.personal.id)]
         case "signature": [.account(account), .signature(account: account, id: "sample-signature-work")]
@@ -66,16 +73,19 @@ nonisolated enum SettingsRoute: Hashable {
         case "back-up-key": [.account(account), .security(account), .accountKey(account), .backUpKey(account)]
         case "import-key": [.account(SampleData.personal.id), .security(SampleData.personal.id), .importKey(SampleData.personal.id)]
         case "import-certificate": [.account(SampleData.personal.id), .security(SampleData.personal.id), .importCertificate(SampleData.personal.id)]
-        case "keys": [.keys]
-        case "key": [.keys, .key(SampleSecurity.jonahKey)]
-        case "key-changed": [.keys, .key(SampleSecurity.anaNewKey)]
+        case "keys": [.privacy, .keys]
+        case "key": [.privacy, .keys, .key(SampleSecurity.jonahKey)]
+        case "key-changed": [.privacy, .keys, .key(SampleSecurity.anaNewKey)]
         case "notifications": [.notifications]
-        case "filters": [.filters]
-        case "new-filter": [.filters, .filter(account, nil)]
-        case "spaces": [.spaces]
+        case "lists": [.lists]
+        case "reading": [.reading]
+        case "composing": [.composing]
+        case "sorting": [.sorting]
+        case "filters": [.sorting, .filters]
+        case "new-filter": [.sorting, .filters, .filter(account, nil)]
         case "appearance": [.appearance]
         case "profile-pictures": [.appearance, .profilePictures]
-        case "images-from": [.appearance, .imagesFrom]
+        case "images-from": [.reading, .imagesFrom]
         case "privacy": [.privacy]
         case "about": [.about]
         default: []

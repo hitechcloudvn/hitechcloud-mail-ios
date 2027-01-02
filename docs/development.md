@@ -48,6 +48,12 @@ New mail arrives at once through HiTechCloud Mail's push server (`https://push-m
 
 The simulator gets a sandbox token on Apple silicon; a device build needs the provisioning profile Xcode makes for the capabilities above.
 
+## Default mail app
+
+iOS lists HiTechCloud Mail under Settings › Apps › Default Apps › Email only with the managed entitlement [`com.apple.developer.mail-client`](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.mail-client). Apple grants it on request: the developer account's Account Holder fills in [this form](https://developer.apple.com/contact/request/default-mail-client). `Info.plist` already declares the `mailto` scheme Apple asks for.
+
+Once it is granted, turn it on for the App ID `vn.hitechcloud.mail` and add it to `HiTechCloudMail/HiTechCloudMail.entitlements` as `true`. Not before: a device build can't be signed with an entitlement its provisioning profile doesn't have.
+
 ## Working on the engine
 
 To build the app against your own copy of [hitechcloud-mail-core](https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core) instead of the release, clone it next to this repo, build its XCFramework (this needs Rust, through rustup) and switch to it:

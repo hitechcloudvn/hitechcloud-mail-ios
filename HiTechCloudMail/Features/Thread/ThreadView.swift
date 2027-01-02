@@ -10,6 +10,17 @@ struct ThreadView: View {
     let id: MailThread.ID
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The conversations above and below, to go to (`ThreadReader`).
+    @Environment(\.threadSteps) private var steps
+    @Environment(\.threadArrival) private var arrival
+    @AppStorage(AfterHandling.key) private var afterHandling = AfterHandling.byDefault
+    /// The one to open once this one has left its list, as Settings say; nil, the list.
+    @State private var following: MailThread.ID?
+    /// When it came up, for a second tap meant for the one before it (`handle`).
+    @State private var shownAt = ContinuousClock.now
+    /// Reached from another conversation, its content has slid into place.
+    @State private var hasArrived = false
     @Environment(\.openURL) private var openURL
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// The window's toast, shown here over the action bar.
@@ -33,8 +44,16 @@ struct ThreadView: View {
     @State private var revealedMiddle = false
     /// A tapped web link, waiting for the person to open it.
     @State private var link: LinkConfirmation?
+    /// Where the reader was last touched, and where the link's address points: the link
+    /// itself, or the middle of the page when it was opened without a touch (VoiceOver).
+    @State private var touch = LastTouch()
+    @State private var linkPlace: CGPoint?
     @State private var fullLink: LinkConfirmation?
+    /// A tapped phone number, waiting for the person to call or write to it.
+    @State private var phone: PhoneLink?
     @State private var readerHeight: CGFloat = .infinity
+    /// The page's width: whether the arrows fit in the phone's top bar.
+    @State private var pageWidth: CGFloat = .infinity
     /// A list's unsubscribe page, waiting for the person to open it.
     @State private var unsubscribePage: URL?
     @State private var previewURL: URL?
@@ -74,17 +93,21 @@ struct ThreadView: View {
     @ViewBuilder
     private var compactPage: some View {
         if usesDuoSideReaderToolbar {
-            // Individual native items let the Duo arrange Back and the actions on its side.
+            // Individual native items let the Duo arrange Back and the rest on its side.
             nativeToolbarPage.toolbarRole(.editor)
         } else {
-            // From the first frame, so the push finds it: over a list, the row's Back and the
-            // actions, morphing from the search bar; elsewhere, the system's bar.
+            // From the first frame, so the push finds it: over a list, the row's Back, arrows
+            // and actions, morphing from the search bar; elsewhere, the system's bar.
             page.floatingChrome(thread: id, title: barTitle) {
-                if let thread = app.thread(id) {
-                    if isPhoneLayout { barActions } else { star(thread) }
+                if !isPhoneLayout {
+                    arrows
+                } else if showsArrows {
+                    arrows.chromeGlass(width: FloatingChrome.pairWidth)
                 }
             } second: {
-                if let thread = app.thread(id) { moreMenu(thread) }
+                if let thread = app.thread(id) {
+                    if isPhoneLayout { barActions(thread) } else { star(thread) }
+                }
             }
         }
     }
@@ -110,7 +133,7 @@ struct ThreadView: View {
             } else {
                 // Done, trashed or snoozed from here: the thread has left the mailbox. (Before
                 // it was shown, it is still being listed: a link or a launch can open it first.)
-                Color.bgList.onAppear { if wasShown, answered == nil { dismiss() } }
+                Color.bgList.onAppear { if wasShown, answered == nil { leave() } }
             }
         }
     }
@@ -120,10 +143,15 @@ struct ThreadView: View {
         if let thread = app.thread(id) {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if isPhoneLayout {
+                    // The arrows are in More: there is no room for them on the Duo's side.
                     Button(action: markDone) { Label { Text("Done") } icon: { Icon(.done) } }
                     Button(action: moveToTrash) { Label { Text(trashTitle) } icon: { Icon(.trash) } }
                     Button(action: keepUnread) { Label { Text("Mark as unread") } icon: { Icon(.mailDot) } }
                 } else {
+                    if layout.hasActionBar {
+                        stepButton(.previous) { Label { Text("Previous thread") } icon: { Icon(.up) } }
+                        stepButton(.next) { Label { Text("Next thread") } icon: { Icon(.down) } }
+                    }
                     Button {
                         Task { await app.toggleStar(id) }
                     } label: {
@@ -135,10 +163,13 @@ struct ThreadView: View {
                     .tint(thread.isStarred ? Color.accentAmber : Color.textPrimary)
                     .accessibilityAddTraits(thread.isStarred ? .isSelected : [])
                 }
-                Menu {
-                    more(thread)
-                } label: {
-                    Label { Text("More") } icon: { Icon(.more) }
+                // The action bar has it, where there is one (the phone's is in its top bar).
+                if isPhoneLayout || !layout.hasActionBar {
+                    Menu {
+                        more(thread)
+                    } label: {
+                        Label { Text("More") } icon: { Icon(.more) }
+                    }
                 }
             }
         }
@@ -175,6 +206,8 @@ struct ThreadView: View {
             .frame(maxWidth: .infinity)
             .padding(.top, layout.top)
             .padding(.bottom, 24)
+            .modifier(Arrival(from: arrival, hasArrived: hasArrived, reduceMotion: reduceMotion))
+            .onAppear { withAnimation(.smooth(duration: 0.25)) { hasArrived = true } }
             // Links in the reader come here before opening outside the app.
             .environment(\.openURL, OpenURLAction { url in
                 follow(url, in: thread)
@@ -183,6 +216,10 @@ struct ThreadView: View {
             .coordinateSpace(.named(Self.content))
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { readerHeight = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
+        .gesture(ReaderTouch { [touch] in touch.point = $0 })
+        // Behind the page, so it covers nothing for a touch or VoiceOver.
+        .background { linkAddress }
         // Scrolled past the subject's last line: it is under the top bar.
         .onScrollGeometryChange(for: Bool.self) { geometry in
             geometry.contentOffset.y + geometry.contentInsets.top > subjectBottom
@@ -199,12 +236,8 @@ struct ThreadView: View {
             if layout.hasActionBar {
                 // The window's toast (Undo) over the bar rather than on it (`ThreadToastHost`).
                 VStack(spacing: 8) {
-                    if toastHost != nil, let toast = app.windowToast {
-                        ToastView(toast: toast, bottomGap: 0) { action in
-                            Task { await app.run(action) }
-                        }
-                        .id(toast.id)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                    if toastHost != nil, !app.windowToasts.isEmpty {
+                        ToastStack(bottomGap: 0)
                     }
                     if isPhoneLayout {
                         ThreadReplyBar(
@@ -219,29 +252,23 @@ struct ThreadView: View {
                             trashTitle: trashTitle,
                             trash: moveToTrash,
                             reply: { answer(.reply) },
-                            forward: { answer(.forward) }
-                        )
+                            replyChoices: app.replyChoices(id),
+                            replyAll: { answer(.replyAll) },
+                            showsNames: true
+                        ) {
+                            more(thread)
+                        }
                     }
                 }
-                .animation(.smooth(duration: 0.25), value: app.windowToast)
+                .animation(.smooth(duration: 0.25), value: app.windowToasts)
                 .onAppear { toastHost?.show(by: id) }
                 .onDisappear { toastHost?.leave(by: id) }
             }
         }
         .sheet(isPresented: $isSnoozing) {
             SnoozeSheet(subject: thread.shownSubject) { date, onlyIfNoReply in
-                Task { await app.snooze(id, until: date, onlyIfNoReply: onlyIfNoReply) }
+                handle { await app.snooze(id, until: date, onlyIfNoReply: onlyIfNoReply) != nil }
             }
-        }
-        .confirmationDialog(Text(verbatim: link?.title ?? ""), isPresented: isPresent($link), titleVisibility: .visible, presenting: link) { confirmation in
-            Button("Open Link") { openURL(confirmation.url) }
-            Button("Copy Link") { UIPasteboard.general.url = confirmation.url }
-            if confirmation.isShortened {
-                Button("Full Link") { fullLink = confirmation }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: { confirmation in
-            Text(verbatim: confirmation.preview)
         }
         .sheet(item: $fullLink) { confirmation in
             FullLinkSheet(url: confirmation.url) { openURL(confirmation.url) }
@@ -272,6 +299,42 @@ struct ThreadView: View {
         }
         .task(id: id) { await app.open(id) }
         .onDisappear { AttachmentFiles.remove(for: id) }
+    }
+
+    /// The tapped link's address, on the link: the system points the dialog at the view it is
+    /// attached to, so it has one of its own. As tall as a line and as wide as the page
+    /// allows around the touch, it leaves no room beside it, where the dialog would cover
+    /// the link: only above or below.
+    private var linkAddress: some View {
+        GeometryReader { page in
+            let width = page.size.width
+            let place = linkPlace ?? CGPoint(x: width / 2, y: page.size.height / 2)
+            // Not nearer to an edge than this: the other side would have room for the dialog.
+            let edge = min(100, width / 2)
+            let x = min(max(place.x, edge), width - edge)
+            Color.clear
+                .frame(width: 2 * min(x, width - x), height: 28)
+                .confirmationDialog(Text(verbatim: link?.title ?? ""), isPresented: isPresent($link), titleVisibility: .visible, presenting: link) { confirmation in
+                    Button("Open Link") { openURL(confirmation.url) }
+                    Button("Copy Link") { UIPasteboard.general.url = confirmation.url }
+                    if confirmation.isShortened {
+                        Button("Full Link") { fullLink = confirmation }
+                    }
+                    Button("Cancel", role: .cancel) {}
+                } message: { confirmation in
+                    Text(verbatim: confirmation.preview)
+                }
+                // The number is in the button: a title would say it twice.
+                .confirmationDialog(Text(verbatim: phone?.number ?? ""), isPresented: isPresent($phone), titleVisibility: .hidden, presenting: phone) { phone in
+                    switch phone.action {
+                    case .call: Button("Call \(phone.number)") { openURL(phone.url) }
+                    case .message: Button("Message \(phone.number)") { openURL(phone.url) }
+                    }
+                    Button("Copy Number") { UIPasteboard.general.string = phone.number }
+                    Button("Cancel", role: .cancel) {}
+                }
+                .position(x: x, y: place.y)
+        }
     }
 
     // MARK: Gatekeeper
@@ -481,13 +544,15 @@ struct ThreadView: View {
 
     // MARK: Top bar
 
-    /// The phone's: Done, Trash and Mark as unread, before More on the same glass.
-    private var barActions: some View {
+    /// The phone's: Done, Trash, Mark as unread and More on one glass.
+    private func barActions(_ thread: MailThread) -> some View {
         HStack(spacing: 0) {
             barAction("Done", .done, markDone)
             barAction(trashTitle, .trash, moveToTrash)
             barAction("Mark as unread", .mailDot, keepUnread)
+            moreMenu(thread)
         }
+        .glassEffect(.regular.interactive(), in: .capsule)
     }
 
     private func barAction(_ title: LocalizedStringKey, _ icon: HiTechCloudMailIcon, _ run: @escaping () -> Void) -> some View {
@@ -499,7 +564,7 @@ struct ThreadView: View {
     }
 
     private func markDone() {
-        Task { await app.markDoneFromThread(id) }
+        handle { await app.markDoneFromThread(id) != nil }
     }
 
     /// What Delete is called: Move to trash, or Delete forever.
@@ -509,7 +574,12 @@ struct ThreadView: View {
 
     /// In Trash it is for good, so it asks first, as the menu does.
     private func moveToTrash() {
-        if app.outsideInbox(id) == .trash { deleting = id } else { Task { await app.trash(id) } }
+        if app.outsideInbox(id) == .trash {
+            following = nextToOpen
+            deleting = id
+        } else {
+            handle { await app.trash(id) != nil }
+        }
     }
 
     private func keepUnread() {
@@ -555,17 +625,58 @@ struct ThreadView: View {
         .accessibilityLabel(Text("More"))
     }
 
+    // MARK: The conversations around it
+
+    /// Whether the phone's top bar has room for the arrows; More has them otherwise.
+    private var showsArrows: Bool { !usesDuoSideReaderToolbar && pageWidth >= FloatingChrome.arrowsWidth }
+
+    /// To the conversation above and the one below.
+    private var arrows: some View {
+        HStack(spacing: 0) {
+            arrow(.previous)
+            arrow(.next)
+        }
+    }
+
+    private func arrow(_ direction: ThreadSteps.Direction) -> some View {
+        stepButton(direction) {
+            ChromeIcon(icon: direction == .previous ? .up : .down, width: FloatingChrome.pairWidth / 2)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(direction == .previous ? "Previous thread" : "Next thread"))
+    }
+
+    private func stepButton(_ direction: ThreadSteps.Direction, @ViewBuilder label: () -> some View) -> some View {
+        let target = direction == .previous ? steps?.previous : steps?.next
+        return Button {
+            if let target { steps?.go(target, direction) }
+        } label: {
+            label().opacity(target == nil ? 0.3 : 1)
+        }
+        .disabled(target == nil)
+    }
+
     @ViewBuilder
     private func more(_ thread: MailThread) -> some View {
-        // Not when the latest message has no one else to answer, nor where a bar shows it
-        // already (`ThreadColumn`, `ThreadReplyBar`).
-        let reachesOthers = app.replyAllReachesOthers(id)
-        if reachesOthers == nil || (reachesOthers == true && layout.hasActionBar && !isPhoneLayout) {
+        if isPhoneLayout, !showsArrows, steps != nil {
+            stepButton(.previous) { Label { Text("Previous thread") } icon: { Icon(.up) } }
+            stepButton(.next) { Label { Text("Next thread") } icon: { Icon(.down) } }
+            Divider()
+        }
+        // Until the latest message is read: then the bars offer it when it reaches anyone else
+        // (`ThreadReplyBar`, `ThreadActionBar`'s Reply, `ThreadColumn`).
+        if app.replyAllReachesOthers(id) == nil {
             Button { answer(.replyAll) } label: {
                 Label { Text("Reply all") } icon: { Icon(.replyAll) }
             }
         }
-        // The latest message as it arrived, an .eml; Forward itself is in the action bar.
+        // The phone has it at the page's foot.
+        if layout.hasActionBar, !isPhoneLayout {
+            Button { answer(.forward) } label: {
+                Label { Text("Forward") } icon: { Icon(.forward) }
+            }
+        }
+        // The latest message as it arrived, an .eml.
         Button { answer(.forwardAsAttachment) } label: {
             Label { Text("Forward as attachment") } icon: { Icon(.clip) }
         }
@@ -582,7 +693,7 @@ struct ThreadView: View {
             }
         }
         // MARK: Mailboxes · Label, Move to, Star, Block sender
-        ThreadMailboxMenu(id: id, labelling: $labelling, filtering: $filtering, blockAsked: blockAsked)
+        ThreadMailboxMenu(id: id, labelling: $labelling, filtering: $filtering, blockAsked: blockAsked, hasStar: !layout.hasActionBar)
         if app.sortsSender(id) {
             Button { sorting = id } label: {
                 Label { Text("Always show in…") } icon: { Icon(.inbox) }
@@ -617,13 +728,14 @@ struct ThreadView: View {
                 Label { Text("Open in Gmail") } icon: { Icon(.link) }
             }
         }
-        if !isPhoneLayout {
+        // A bar has it on the phone and over an action bar.
+        if !layout.hasActionBar {
             Button(role: .destructive, action: moveToTrash) {
                 Label { Text(trashTitle) } icon: { Icon(.trash) }
             }
         }
         if app.canReportSpam(id) {
-            Button(role: .destructive) { Task { await app.reportSpam(id) } } label: {
+            Button(role: .destructive) { handle { await app.reportSpam(id) != nil } } label: {
                 Label { Text("Report spam") } icon: { Icon(.ban) }
             }
         }
@@ -631,8 +743,39 @@ struct ThreadView: View {
 
     // MARK: Leaving the thread
 
-    /// A web link shows its address first; a mail link opens a new message; a link to an
-    /// email opens it here in HiTechCloud Mail.
+    /// What opens after this one is handled; nil goes back to the list.
+    private var nextToOpen: MailThread.ID? {
+        afterHandling == .next ? steps?.next : nil
+    }
+
+    /// Done, Snooze, Move to trash or Report spam, then the next conversation when Settings
+    /// say so. A thread kept by its list (Done, from a label) is handled all the same.
+    /// `work` says whether it was made: refused, it does not go on by itself.
+    private func handle(_ work: @escaping () async -> Bool) {
+        // The second tap of a double tap on the one before, whose place this one just took.
+        guard ContinuousClock.now - shownAt > .milliseconds(400) else { return }
+        // Before the action takes this one out of the list.
+        following = nextToOpen
+        Task {
+            guard await work() else {
+                following = nil
+                return
+            }
+            if following != nil { leave() }
+        }
+    }
+
+    /// The thread has left: the one that follows, else the list.
+    private func leave() {
+        if let following, let steps {
+            steps.go(following, .next)
+        } else {
+            dismiss()
+        }
+    }
+
+    /// A web link shows its address first, and a phone link its number; a mail link opens a
+    /// new message; a link to an email opens it here in HiTechCloud Mail.
     private func follow(_ url: URL, in thread: MailThread?) {
         if AppModel.isMessageLink(url) {
             app.openMessageLink(url)
@@ -641,6 +784,10 @@ struct ThreadView: View {
         guard MailNavigation.leavesApp(url) else { return }
         if url.scheme?.lowercased() == "mailto" {
             _ = app.openMailto(url)
+        } else if let number = PhoneLink(url) {
+            linkPlace = touch.point
+            phone = number
+            touch.point = nil
         } else {
             let confirmation = LinkConfirmation(
                 url: url, accessibility: dynamicTypeSize.isAccessibilitySize, availableHeight: readerHeight
@@ -648,8 +795,10 @@ struct ThreadView: View {
             if confirmation.opensFullLinkDirectly {
                 fullLink = confirmation
             } else {
+                linkPlace = touch.point
                 link = confirmation
             }
+            touch.point = nil
         }
     }
 
@@ -674,5 +823,25 @@ struct ThreadView: View {
     /// Presented while `value` is set; dismissing clears it.
     private func isPresent<Value>(_ value: Binding<Value?>) -> Binding<Bool> {
         Binding(get: { value.wrappedValue != nil }, set: { if !$0 { value.wrappedValue = nil } })
+    }
+}
+
+/// Kept out of the view's state: a touch redraws nothing.
+private final class LastTouch {
+    var point: CGPoint?
+}
+
+/// A conversation reached from the one above or below comes in from that side; it only fades
+/// in with Reduce Motion.
+private struct Arrival: ViewModifier {
+    let from: ThreadSteps.Direction?
+    let hasArrived: Bool
+    let reduceMotion: Bool
+
+    func body(content: Content) -> some View {
+        let isComing = from != nil && !hasArrived
+        content
+            .opacity(isComing ? 0 : 1)
+            .offset(y: isComing && !reduceMotion ? (from == .next ? 48 : -48) : 0)
     }
 }

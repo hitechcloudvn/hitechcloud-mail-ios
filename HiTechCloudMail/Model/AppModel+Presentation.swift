@@ -19,16 +19,25 @@ extension AppModel {
 
     /// The alert, shown by the root view when no sheet covers it (the sheet shows its own).
     var showsRootAlert: Bool {
-        get { alert != nil && addingAccount == nil && !showsSettings }
+        get { alert != nil && addingAccount == nil && !showsSettings && !showsSignInSheet }
         set { if !newValue { alert = nil } }
     }
 
-    /// The toast Settings shows over its pages: only what its filters say. Any other (Undo
+    /// The toast Settings shows over its pages: only what they say themselves. Any other (Undo
     /// send) stays in the window, where its action can open what it needs to.
-    var settingsToast: Toast? { showsSettings && toast?.isAboutFilters == true ? toast : nil }
+    var settingsToast: Toast? { showsSettings && toast?.isForSettings == true ? toast : nil }
 
-    /// The toast the window shows: the one up, unless Settings has it.
-    var windowToast: Toast? { settingsToast == nil ? toast : nil }
+    /// The toasts the window shows, from the top, two at most: the one up, unless Settings has
+    /// it, over the latest message still in its undo time.
+    var windowToasts: [Toast] {
+        [settingsToast == nil ? toast : nil, heldSendToasts.last].compactMap(\.self)
+    }
+
+    /// What the Undo key runs: the newest toast's Undo, or the held message's under it. Never Open.
+    var newestToastAction: Toast.Action? {
+        if let action = toast?.action, action.isUndo { return action }
+        return heldSendToasts.last?.action
+    }
 }
 
 extension MailError {

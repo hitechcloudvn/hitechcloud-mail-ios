@@ -2,9 +2,10 @@ import SwiftUI
 
 /// The kit's Thread Row: the sender's picture, who it names (`RowPeople`), count and label, and
 /// the time, then the subject on its own line and a line of the latest message (Subject=Own line), or the subject and the
-/// start of the message side by side on one line (Subject=Beside), as Settings › Appearance
-/// › Subject on its own line says; the star at the end of the last line. An unread thread has
-/// its sender, subject and time in heavier type, the time in the accent.
+/// start of the message side by side on one line (Subject=Beside), as Settings › Lists and
+/// swipes › Subject on its own line says; the star at the end of the last line. An unread
+/// thread has its sender, subject and time in heavier type, the time in the accent. In a list
+/// of several accounts, its account and the time are a line above the sender.
 struct ThreadRow: View {
     let thread: MailThread
     @Environment(AppModel.self) private var app
@@ -29,26 +30,33 @@ struct ThreadRow: View {
     var showsPlace = false
     /// The star at its end; off where the mail is only looked at.
     var showsStar = true
+    /// A tap on the star changes it; not on Settings' sample rows.
+    var tapsStar = true
     /// In a list beside the thread (iPad, Duo): the thread shown there; nil on the iPhone.
     @Environment(\.selectedThread) private var selectedThread
     /// While threads are being selected: whether this one is (`SelectingRow`); nil otherwise.
     @Environment(\.rowCheck) private var check
-    /// A list of several accounts: with account colours on, the row is marked with its own.
+    /// A list of several accounts: the row says which is its own (Settings › Lists and swipes ›
+    /// Account names).
     @Environment(\.listsEveryAccount) private var listsEveryAccount
-    @AppStorage(ListLook.accountColorsKey) private var accountColors = ListLook.accountColorsByDefault
+    @AppStorage(ListLook.accountNamesKey) private var accountNames = ListLook.accountNamesByDefault
 
     /// Starts selecting with this thread (a tap on the picture); nil where rows are not picked.
     @Environment(\.picksThread) private var picks
 
     var body: some View {
+        let account = namedAccount
+        let drop: CGFloat = account == nil ? 0 : Self.avatarDrop
         HStack(alignment: .top, spacing: 12) {
             picture
+                .padding(.top, drop)
             VStack(alignment: .leading, spacing: 2) {
+                if let account { RowAccountLine(account: account, time: shownTime, isUnread: thread.isUnread) }
                 // The pill is left out where the row is too narrow for it (a list beside
                 // the thread on an iPhone Duo, a Split View half), rather than squeezed.
                 ViewThatFits(in: .horizontal) {
-                    header(showsPill: true)
-                    header(showsPill: false)
+                    header(showsPill: true, showsTime: account == nil)
+                    header(showsPill: false, showsTime: account == nil)
                 }
                 if app.preferences.subjectOwnLine {
                     HStack(spacing: 6) {
@@ -85,10 +93,9 @@ struct ThreadRow: View {
                 RoundedRectangle(cornerRadius: 16).fill(Color.surfaceSelected)
             }
         }
-        .overlay(alignment: .leading) { accountStripe }
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
-        .accessibilityValue(thread.isUnread ? Text("Unread") : Text(verbatim: ""))
+        .accessibilityValue(thread.isUnread ? Text(LocalizedStringResource("thread-unread", defaultValue: "Unread", comment: "A list’s row: this one conversation is unread, for VoiceOver, and the short label of the swipe button that marks it so (singular, unlike the filter “Unread”).")) : Text(verbatim: ""))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityActions {
             if check == nil {
@@ -147,7 +154,7 @@ struct ThreadRow: View {
         }
         .buttonStyle(.plain)
         // While threads are being picked, a tap anywhere on the row picks it.
-        .allowsHitTesting(check == nil)
+        .allowsHitTesting(check == nil && tapsStar)
         // The row has it as an action.
         .accessibilityHidden(true)
     }
@@ -165,19 +172,16 @@ struct ThreadRow: View {
     private static let avatarSize: CGFloat = 40
     /// How far past the picture a tap still picks.
     private static let pictureReach: CGFloat = 6
-    /// The account colour at the row's left edge: narrower than the Mac's 4, beside the
-    /// iPhone's edge.
-    private static let accountStripeWidth: CGFloat = 3
+    /// How much lower the avatar is under the account's line, to stay in the row's middle.
+    private static let avatarDrop: CGFloat = 3
 
-    /// In a list of several accounts with account colours on (Settings › Appearance): its
-    /// account's colour down the row's whole height, so one account's rows read as one bar.
-    @ViewBuilder private var accountStripe: some View {
-        if accountColors, listsEveryAccount, let tint = Color(engineHex: app.accountStripe(thread.id.account)) {
-            Rectangle()
-                .fill(tint)
-                .frame(width: Self.accountStripeWidth)
-                .accessibilityHidden(true)
-        }
+    /// The account the row names: in a list of several, unless names are off.
+    private var namedAccount: Account? {
+        accountNames && listsEveryAccount ? app.account(thread.id.account) : nil
+    }
+
+    private var shownTime: String {
+        time ?? MailDate.short(thread.snoozedUntil ?? thread.date)
     }
 
     /// Picked while selecting, else the thread shown beside the list.
@@ -186,8 +190,8 @@ struct ThreadRow: View {
         return selectedThread.flatMap { $0 } == thread.id
     }
 
-    /// The sender, the count, the pill and the time.
-    private func header(showsPill: Bool) -> some View {
+    /// The sender, the count, the pill and, unless the account's line has it, the time.
+    private func header(showsPill: Bool, showsTime: Bool) -> some View {
         HStack(spacing: 6) {
             names
             if thread.messageCount > 1 {
@@ -208,9 +212,11 @@ struct ThreadRow: View {
                 LabelPill(name: label, dot: Color(engineHex: app.labelColor(named: label, in: thread.id.account)) ?? .accent)
             }
             Spacer(minLength: 4)
-            Text(verbatim: time ?? MailDate.short(thread.snoozedUntil ?? thread.date))
-                .hitechcloudmailText(thread.isUnread ? .footnoteSemibold : .footnote)
-                .foregroundStyle(thread.isUnread ? Color.accent : Color.textTertiary)
+            if showsTime {
+                Text(verbatim: shownTime)
+                    .hitechcloudmailText(thread.isUnread ? .footnoteSemibold : .footnote)
+                    .foregroundStyle(thread.isUnread ? Color.accent : Color.textTertiary)
+            }
         }
     }
 

@@ -6,12 +6,19 @@ import SwiftUI
 /// (`selectsThreads`).
 @Observable
 final class SelectionDesk {
+    /// Whose open group the threads are picked in; nil in a list.
+    private(set) var sender: String?
     var labelling: LabelRequest?
     var snoozing = false
     /// The threads to delete forever, asked first.
     var deleting: [MailThread.ID]?
     /// The snooze sheet's line: how many it snoozes.
     private(set) var snoozeCount = 0
+
+    /// The phone's bar starts on the threads picked in an open group, or (nil) in the list.
+    func take(_ sender: String?) {
+        if self.sender != sender { self.sender = sender }
+    }
 
     func snooze(_ count: Int) {
         snoozeCount = count
@@ -70,6 +77,10 @@ struct PhoneSelectionBar: View {
             .accessibilityLabel(Text("Actions on selected conversations"))
         }
         .animation(.snappy(duration: 0.2), value: picked.count)
+        .onChange(of: app.selection?.sender, initial: true) { _, sender in
+            // It stays as the selection ends: a sheet or question of its may still be up.
+            if app.selection != nil { desk.take(sender) }
+        }
     }
 
     private func more(_ options: BulkOptions?, picked: [MailThread.ID]) -> some View {

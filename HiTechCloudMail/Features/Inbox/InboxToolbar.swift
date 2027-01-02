@@ -15,7 +15,6 @@ enum InboxToolbar {
         @Environment(\.isPhoneLayout) private var isPhoneLayout
 
         var body: some View {
-            @Bindable var app = app
             Menu {
                 Picker(selection: shown) {
                     if app.spaceAccounts.count > 1 {
@@ -50,13 +49,20 @@ enum InboxToolbar {
             } set: { picked in
                 switch picked {
                 case .all:
-                    // The phone's drawer lists every account's mailboxes with it.
-                    if isPhoneLayout { app.showsEveryAccount = true }
-                    app.inboxMergesAccounts = true
+                    if isPhoneLayout {
+                        // The phone's drawer lists every account's mailboxes with it.
+                        app.showAccount(nil)
+                    } else {
+                        app.reconnecting = []
+                        app.inboxMergesAccounts = true
+                    }
                 case .account(let id):
-                    if isPhoneLayout { app.showsEveryAccount = false }
-                    app.inboxMergesAccounts = false
-                    app.shownAccountID = id
+                    if isPhoneLayout {
+                        app.showAccount(id)
+                    } else {
+                        app.inboxMergesAccounts = false
+                        app.shownAccountID = id
+                    }
                 case nil:
                     break
                 }
@@ -160,10 +166,13 @@ enum InboxToolbar {
                 Text("Show")
             }
             .pickerStyle(.inline)
-            if let key = app.inboxKey, !app.selectableThreads(in: key).isEmpty {
-                Button("Select") { withAnimation(.smooth(duration: 0.25)) { app.beginSelecting(in: key) } }
+            // Not while accounts to sign in to are listed in the mail's place: it isn't in sight.
+            if app.inboxAccountsToSignIn.isEmpty {
+                if let key = app.inboxKey, !app.selectableThreads(in: key).isEmpty {
+                    Button("Select") { withAnimation(.smooth(duration: 0.25)) { app.beginSelecting(in: key) } }
+                }
+                if let key = app.inboxKey { MarkAllReadButton(key: key) }
             }
-            Button("Mark all as read") { Task { await app.markAllRead() } }
         }
     }
 }

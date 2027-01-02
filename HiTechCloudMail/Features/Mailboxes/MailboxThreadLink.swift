@@ -22,6 +22,8 @@ struct MailboxThreadLink: View {
     @Binding var snoozing: MailThread.ID?
     /// The list the row is in, where it is picked while selecting.
     var listKey: ListingKey?
+    /// In an open group: whose, so that Select picks among its conversations.
+    var groupSender: String?
     @Environment(AppModel.self) private var app
     /// Not private: a private stored property would make the memberwise init private on
     /// older Swift compilers (Xcode 26), which callers need.
@@ -45,7 +47,7 @@ struct MailboxThreadLink: View {
             if !selecting {
                 ThreadRowMenu(thread: thread, mailbox: mailbox, labelling: $labelling, deleting: $deleting, sorting: $sorting, select: listKey.map { key -> () -> Void in
                     let id = thread.id
-                    return { withAnimation(.smooth(duration: 0.25)) { app.beginSelecting(in: key, with: id) } }
+                    return { withAnimation(.smooth(duration: 0.25)) { app.beginSelecting(in: key, with: id, sender: groupSender) } }
                 })
             }
         }
@@ -82,12 +84,11 @@ struct MailboxThreadLink: View {
             ownCopies: mailbox == .drafts || mailbox == .sent
         )
         .environment(\.listsEveryAccount, listKey?.isEveryAccount == true)
-        .picksThreads(in: listKey)
+        .picksThreads(in: listKey, sender: groupSender)
     }
 
-    /// Drafts marks each row a draft. Rows get no account pill, in a merged list either: the
-    /// Mac gives none, and a domain cannot tell two Gmail accounts apart. With account
-    /// colours on, a merged list's rows get their account's bar instead (`ThreadRow`).
+    /// Drafts marks each row a draft. Rows get no account pill, in a merged list either:
+    /// there they have their account's line (`ThreadRow`).
     private var pill: (name: String, dot: Color)? {
         if mailbox == .drafts { return (String(localized: "Draft"), .accentRose) }
         return nil

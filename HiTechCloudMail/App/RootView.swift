@@ -38,7 +38,7 @@ struct RootView: View {
                 .presentationSizing(.compose)
         }
         .onOpenURL { url in
-            if AppModel.isMessageLink(url) { app.openMessageLink(url) } else { app.openMailto(url) }
+            app.openLink(url)
         }
         // MARK: Sending
         // What waits to be sent goes while the app is in front (`AppModel+Sending`).

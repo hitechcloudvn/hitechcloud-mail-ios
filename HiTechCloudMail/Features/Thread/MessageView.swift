@@ -346,7 +346,7 @@ struct MessageView: View {
     }
 }
 
-/// A message's files over its text (Settings › Appearance › Show attachments): the first few,
+/// A message's files over its text (Settings › Reading › Show attachments): the first few,
 /// and the rest a tap away, so the text is not pushed off the screen.
 private struct FilesAbove: View {
     let files: [Attachment]

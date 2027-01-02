@@ -20,6 +20,7 @@ extension AppModel {
     func reloadAccounts(following: Bool = true) async {
         // MARK: Notifications: the switches an earlier version kept itself.
         await moveMutedAccounts()
+        let wasAlone = spaceAccounts.count < 2
         guard let (list, spaceState) = await engine(work: { ($0.accounts(), SpaceState(engine: $0)) }) else { return }
         allAccounts = list.map(Account.init)
         let before = (on: hasSpaces, space: activeSpace, ids: spaceAccountIDs)
@@ -34,6 +35,10 @@ extension AppModel {
         if before.on || hasSpaces, before.space != activeSpace || Set(before.ids) != Set(spaceAccountIDs) {
             spaceChanged()
         }
+        // A second account: the iPhone's inbox lists both until one is picked.
+        if inboxFollowsMailboxes, wasAlone, spaceAccounts.count > 1 { showsEveryAccount = true }
+        // One left: its own mailboxes and labels, as the bar has nothing left to choose from.
+        if inboxFollowsMailboxes, spaceAccounts.count < 2, showsEveryAccount { showsEveryAccount = false }
         let ids = Set(accounts.map(\.id))
         // Every account's lists stay (a new order changes nothing in them), without the rows
         // of an account gone.
@@ -48,10 +53,14 @@ extension AppModel {
             await loadCategories(account.id)
             await loadCachedCounts(account.id)
         }
+        // Once the categories they have are known.
+        askForOlderMail(ofAdded: Set(spaceAccountIDs).subtracting(before.ids))
     }
 
     /// Shows another account's inbox: from the device at once, then up to date.
     func selectAccount(_ id: Account.ID) async {
+        // Picked while the list of accounts to sign in to is up, the one shown too: its mail.
+        reconnecting = []
         guard id != accountID, accounts.contains(where: { $0.id == id }) else { return }
         accountID = id
         await showInbox()
@@ -69,6 +78,7 @@ extension AppModel {
     func removeAccount(_ id: Account.ID) async {
         // MARK: Push: stopped first, while the account's sign-in is still there.
         await stopPushBeforeRemoving(id)
+        await stopSearchHub()
         guard await engine(for: id, report: true, work: { try $0.removeAccount(accountId: id) }) != nil else { return }
         accountPhotos[id] = nil
         chosenPictures.remove(id)
@@ -79,6 +89,8 @@ extension AppModel {
         setAttachesOwnKey(false, for: id)
         categories[id] = nil
         forgetHeldDrafts(of: id)
+        forgetRecentSearches()
+        forgetReadMail(of: id)
         await reloadAccounts()
         // MARK: Notifications: a check could have kept a cursor while this account was still listed.
         notificationStore.forget(id)
@@ -231,6 +243,8 @@ extension AppModel {
     /// A new account (or one signed in again): listed, shown, and brought up to date.
     private func accountAdded(_ added: Account) async {
         signedOut.remove(added.id)
+        // Another account than those listed to sign in to: its inbox shows, not their list.
+        if !reconnecting.contains(added.id) { reconnecting = [] }
         // One turned off and then added again: it was asked for, so it is turned on.
         if added.isOff { await engine(for: added.id, report: true) { try $0.turnAccountOn(accountId: added.id) } }
         // Shown before the accounts are read again, so the Space shown stays the one it

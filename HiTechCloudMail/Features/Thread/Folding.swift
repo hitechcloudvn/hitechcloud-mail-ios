@@ -1,5 +1,5 @@
 /// How a thread's messages show under its subject: oldest first and the latest last, as the
-/// Mac shows a conversation (or newest first, as Settings › Appearance may say); each folded
+/// Mac shows a conversation (or newest first, as Settings › Reading may say); each folded
 /// to a line or open. The latest is open until it is folded, and a conversation opens on
 /// what is new: its unread messages open too (desktop 0.1.48, core's `Message::unread`).
 nonisolated enum Folding {

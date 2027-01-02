@@ -172,7 +172,7 @@ extension AppModel {
     /// Shows a toast about a filter, over Settings while it is open (`settingsToast`).
     private func tell(_ toast: Toast, undo: (@MainActor () async -> Void)? = nil) {
         var toast = toast
-        toast.isAboutFilters = true
+        toast.isForSettings = true
         show(toast, undo: undo)
     }
 

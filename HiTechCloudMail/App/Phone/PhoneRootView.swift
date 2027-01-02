@@ -25,9 +25,9 @@ struct PhoneRootView: View {
             // MARK: Sending
             // Notices (sending, undo) at the foot of the page, the Compose button over them.
             .safeAreaInset(edge: .bottom) { notices }
-            .animation(.smooth(duration: 0.25), value: app.windowToast)
+            .animation(.smooth(duration: 0.25), value: app.windowToasts)
             .environment(\.threadToastHost, toastHost)
-            .environment(\.inboxZeroToastTop, app.windowToast == nil || toastHost.isShown ? nil : toastTop)
+            .environment(\.inboxZeroToastTop, app.windowToasts.isEmpty || toastHost.isShown ? nil : toastTop)
             // The iPhone Duo's cover (wider than any iPhone): a bare Inbox zero.
             .environment(\.inboxZeroIsBare, (windowWidth ?? 0) > DuoPosture.widestPhoneWidth)
             .environment(\.isPhoneLayout, true)
@@ -40,8 +40,17 @@ struct PhoneRootView: View {
                 .window(leadingInset: proxy.safeAreaInsets.leading, trailingInset: proxy.safeAreaInsets.trailing)
             } action: { toastAlignment = $0 }
             .onAppear(perform: arrive)
-            // The Inbox lists every account's mail, or one account's, as the drawer says.
-            .onChange(of: app.showsEveryAccount) { _, every in app.inboxMergesAccounts = every }
+            // Another account shown, or all of them: the same mailbox of theirs, and a group left
+            // open in the Inbox goes.
+            .onChange(of: scope) {
+                let followed = app.followed(navigation.list)
+                if followed != navigation.list { navigation.list = followed }
+            }
+            .onChange(of: app.inboxKey) { _, key in navigation.leaveInboxGroup(for: key) }
+            // The label listed was deleted.
+            .onChange(of: app.isGone(navigation.list)) { _, isGone in
+                if isGone { navigation.list = .inbox }
+            }
             // Another Space shown: a mailbox left open in the one before is not its own.
             .onChange(of: app.activeSpace) { before, _ in
                 guard !before.isEmpty else { return }
@@ -81,20 +90,16 @@ struct PhoneRootView: View {
             // MARK: First sync
             // Where the toast sits, while none is up; an open thread has mail, so not over
             // its bar.
-            if app.windowToast == nil, !toastHost.isShown {
+            if app.windowToasts.isEmpty, !toastHost.isShown {
                 FirstSyncNotice(key: app.inboxKey, bottomGap: Self.noticeGap)
             }
             // A thread shows it over its own bar instead (`ThreadToastHost`).
-            if let toast = app.windowToast, !toastHost.isShown {
-                ToastView(toast: toast, bottomGap: Self.noticeGap) { action in
-                    Task { await app.run(action) }
-                }
-                // Centred on the window (the Duo's cover), only here: the toast over a
-                // thread's bar stays centred on that bar.
-                .environment(\.toastAlignment, toastAlignment)
-                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { toastTop = $0 }
-                .id(toast.id)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+            if !app.windowToasts.isEmpty, !toastHost.isShown {
+                ToastStack(bottomGap: Self.noticeGap)
+                    // Centred on the window (the Duo's cover), only here: the toasts over a
+                    // thread's bar stay centred on that bar.
+                    .environment(\.toastAlignment, toastAlignment)
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { toastTop = $0 }
             }
         }
     }
@@ -104,8 +109,11 @@ struct PhoneRootView: View {
 
     // MARK: The list
 
+    /// Whose mail shows: one account's, or (nil) every account's.
+    private var scope: Account.ID? { app.showsEveryAccount ? nil : app.accountID }
+
     /// What the drawer has picked. Every account's inbox is the Inbox, merged: it keeps its
-    /// categories' chips. Picking any row (the current one too) closes the drawer.
+    /// strip of categories. Picking any row (the current one too) closes the drawer.
     private var list: Binding<ListChoice> {
         Binding {
             navigation.list == .inbox && app.isInboxMerged ? .listing(.allInboxes) : navigation.list
@@ -119,11 +127,9 @@ struct PhoneRootView: View {
     private func show(_ picked: ListChoice) {
         switch picked {
         case .inbox:
-            app.inboxMergesAccounts = false
             navigation.list = .inbox
         case .listing(.allInboxes):
-            app.showsEveryAccount = true
-            app.inboxMergesAccounts = true
+            app.showAccount(nil)
             navigation.list = .inbox
         case .listing, .scheduled, .templates:
             navigation.list = picked
@@ -136,12 +142,13 @@ struct PhoneRootView: View {
 
     /// Here from the start, or from the wider layouts: their All inboxes is the merged Inbox.
     private func arrive() {
+        // The Inbox lists every account's mail, or one account's, as the drawer says
+        // (`inboxFollowsMailboxes`, set by `AdaptiveRoot`).
+        app.inboxMergesAccounts = true
         if navigation.list == .listing(.allInboxes) {
             let thread = navigation.readerThread
             show(.listing(.allInboxes))
             navigation.inboxThread = thread
-        } else {
-            app.inboxMergesAccounts = app.showsEveryAccount
         }
         // No list was picked in Mailboxes, which is a page of the wider layouts only.
         if navigation.tab == .mailboxes, navigation.mailboxPath.isEmpty { navigation.tab = .inbox }

@@ -1,8 +1,8 @@
 import SwiftUI
 
 /// 08 · Settings · Notifications: whether new mail notifies, about which folders (the Mac's
-/// Notify about), with a sound, the badge, which accounts notify, and the buttons a
-/// notification shows (the Mac's Notification buttons). What is notified is Notifications'
+/// Notify about), with a sound, the badge, which accounts notify, the buttons a
+/// notification shows (the Mac's Notification buttons), and how often mail is checked. What is notified is Notifications'
 /// own work; this screen keeps the switches (the engine's preferences, and `notifies` for
 /// each account).
 struct NotificationSettingsView: View {
@@ -71,6 +71,15 @@ struct NotificationSettingsView: View {
             }
             .disabled(!app.preferences.notifications)
             GroupFootnote("Press a notification to use its buttons without opening HiTechCloud Mail.")
+
+            GroupCard {
+                SettingsMenuRow(
+                    title: Text("Check for mail"), icon: .reload, divider: false,
+                    options: CheckInterval.allCases, selection: app.preference(\.checkEverySeconds, CheckInterval.init, \.rawValue)
+                ) { Text($0.label) }
+            }
+            .padding(.top, 8)
+            GroupFootnote("HiTechCloud Mail checks this often while it’s open. When it’s closed, iOS decides when to check.")
         }
         .onAppear { buttons = app.notificationButtons }
     }

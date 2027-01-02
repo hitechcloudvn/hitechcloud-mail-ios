@@ -47,6 +47,9 @@ nonisolated enum UndoSendDelay: UInt32, CaseIterable, Identifiable, Sendable {
         self = Self.allCases.min { abs(Int($0.rawValue) - Int(seconds)) < abs(Int($1.rawValue) - Int(seconds)) } ?? .five
     }
 
+    /// The seconds its name says: five are kept as six, as on the Mac.
+    var seconds: Int { self == .five ? 5 : Int(rawValue) }
+
     var label: LocalizedStringResource {
         switch self {
         case .off: "Off"
@@ -157,7 +160,7 @@ nonisolated extension TextSize: @retroactive Identifiable, @retroactive CaseIter
     }
 }
 
-/// Inbox type (Settings › Appearance), as on the Mac: the Inbox as it comes, or its starred
+/// Inbox type (Settings › Lists and swipes), as on the Mac: the Inbox as it comes, or its starred
 /// threads in a section of their own above the rest (in each account's inbox, its split
 /// categories and All inboxes). Kept on this device.
 nonisolated enum InboxType: String, CaseIterable, Identifiable, Sendable {
@@ -168,13 +171,6 @@ nonisolated enum InboxType: String, CaseIterable, Identifiable, Sendable {
 
     /// The `@AppStorage` key.
     static let key = "InboxType"
-
-    var label: LocalizedStringResource {
-        switch self {
-        case .standard: "Default"
-        case .starredFirst: "Starred first"
-        }
-    }
 }
 
 /// What Inbox zero shows over its sky (Settings › Appearance › Inbox Zero), as on the Mac:

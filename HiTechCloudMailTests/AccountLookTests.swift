@@ -228,7 +228,7 @@ struct AccountLookTests {
         #expect(AppModel.importedSentence(name, BackupReview(accounts: ["a@x.com"], added: [], missing: [])) == "Imported from “\(name)”.")
         #expect(
             AppModel.importedSentence(name, BackupReview(accounts: [], added: ["b@x.com", "c@x.com"], missing: ["d@x.com"]))
-                == "Imported from “\(name)”. Add d@x.com, then import again to bring back its signatures. Sign in to b@x.com and c@x.com in Settings › Accounts."
+                == "Imported from “\(name)”. Add d@x.com, then import again to bring back its signatures. Sign in to b@x.com and c@x.com in Settings."
         )
         #expect(AppModel.listed(["a", "b", "c"]) == "a, b, and c" || AppModel.listed(["a", "b", "c"]) == "a, b and c")
     }

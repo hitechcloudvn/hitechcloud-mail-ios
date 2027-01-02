@@ -1,9 +1,11 @@
 import SwiftUI
 
 /// 08 · Settings as a page sheet, opened from the account photo in Inbox: its screens are
-/// pushed inside it. It shows its own alerts (the root's cannot show over it).
+/// pushed inside it. A swipe down closes it, so it has no Close. It shows its own alerts (the
+/// root's cannot show over it).
 struct SettingsSheet: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.dismiss) private var dismiss
     @State private var path: [SettingsRoute] = SettingsSheet.pathAtLaunch
 
     var body: some View {
@@ -14,10 +16,12 @@ struct SettingsSheet: View {
                     SettingsPage(route: route)
                 }
         }
+        .environment(\.closeSettings, dismiss)
+        .environment(\.openSettingsPage, OpenSettingsPage(path: $path))
         .presentationBackground(Color.surfaceRaised)
         .presentationDragIndicator(.visible)
-        // The window's toast is behind this sheet: what its filters say (Filter deleted, with
-        // its Undo) shows here instead.
+        // The window's toast is behind this sheet: what its own pages say (Filter deleted, an
+        // account moved, with their Undo) shows here instead.
         .overlay(alignment: .bottom) {
             if let toast = app.settingsToast {
                 ToastView(toast: toast) { action in Task { await app.run(action) } }
@@ -50,6 +54,11 @@ struct SettingsSheet: View {
     }
 }
 
+extension EnvironmentValues {
+    /// Closes Settings from a page inside it, whose own `dismiss` goes back.
+    @Entry var closeSettings: DismissAction?
+}
+
 /// The screen of a route.
 struct SettingsPage: View {
     let route: SettingsRoute
@@ -73,7 +82,12 @@ struct SettingsPage: View {
         case .key(let fingerprint): KeyView(fingerprint: fingerprint)
         case .importPublicKey: ImportKeyView(kind: .publicKeys)
         case .notifications: NotificationSettingsView()
-        case .spaces: SpacesSettingsView()
+        case .accounts: AccountsSettingsView()
+        case .space(let id): SpaceSettingsView(spaceID: id)
+        case .lists: ListSettingsView()
+        case .reading: ReadingSettingsView()
+        case .composing: ComposingSettingsView()
+        case .sorting: SortingSettingsView()
         case .filters: FiltersView()
         case .filter(let account, let filter): FilterPage(accountID: account, filterID: filter)
         case .caughtMail(let account, let query, let count): CaughtMailView(accountID: account, query: query, count: count)

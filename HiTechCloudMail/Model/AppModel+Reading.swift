@@ -1,5 +1,6 @@
 import Foundation
 import HiTechCloudMailCore
+import SwiftUI
 
 /// Reading: a thread's messages, from the device when it keeps them, else from the
 /// server; when it counts as read; its files and remote images. Search is
@@ -13,10 +14,22 @@ extension AppModel {
         return latest.canReplyAll(ownAddresses: account.addresses)
     }
 
+    /// Who Reply and Reply all go to from the open thread, when they differ: what its Reply
+    /// button asks. Nil when Reply all adds nobody, or its messages are not read yet.
+    func replyChoices(_ id: MailThread.ID) -> ReplyChoices? {
+        guard replyAllReachesOthers(id) == true, let latest = thread(id)?.latest, let account = account(id.account) else { return nil }
+        let reach = latest.answerReach(ownAddresses: account.addresses)
+        let people = [latest.replyTo, latest.from].compactMap(\.self) + latest.to
+        // Its name only when there is one person to name.
+        let person = reach.reply.count == 1 ? people.first { reach.reply.contains($0.email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()) } : nil
+        return ReplyChoices(name: person?.firstName, count: reach.all.count)
+    }
+
     /// Opens a thread: Preferences again, its messages, and marking it read when
     /// `markReadAfter` says (cancelled with the task, when the thread is left before then).
     func open(_ id: MailThread.ID) async {
         keptUnread.remove(id)
+        noteRead(id)
         await loadReadingOptions()
         async let messages: Void = loadThenPrepareNeighbours(id)
         await markReadWhenDue(id)
@@ -117,6 +130,8 @@ extension AppModel {
         guard let summary = thread(id), host != nil else { return }
         unreadable.remove(id)
         unreadableReasons[id] = nil
+        // An open group's older one stays, also once the group is closed and forgotten.
+        if opened[id] == nil, !foundCopies(of: id).isEmpty { opened[id] = summary }
         // One already read stays as it is: a message's own is not kept, so offline it is
         // still here.
         if id.isMessage, opened[id]?.messages.isEmpty == false { return }
@@ -207,7 +222,7 @@ extension AppModel {
     /// Whether every list a thread is in is a Trash or a Spam: for messages that do not say
     /// where they are (kept before they did, or a shared mailbox's, whose folders are its own).
     private func isListedOnlyInBins(_ id: MailThread.ID) -> Bool {
-        let keys = listings.filter { $0.value.threads.contains { $0.id == id } }.map(\.key)
+        let keys = shownIn(id)
         return !keys.isEmpty && keys.allSatisfy { key in
             if case .label(let label) = key.mailbox {
                 let role = sharedFolder(label, in: id.account)?.role
@@ -338,9 +353,7 @@ extension AppModel {
     /// Whether the thread is listed in an inbox (its account's, a split category, or every
     /// account's).
     func isListedInInbox(_ id: MailThread.ID) -> Bool {
-        listings.contains { key, listing in
-            key.mailbox.isInboxLike && listing.threads.contains { $0.id == id }
-        }
+        shownIn(id).contains { $0.mailbox.isInboxLike }
     }
 
     /// Which messages a thread shows where it is open: in Trash only those in Trash, in Spam
@@ -356,7 +369,7 @@ extension AppModel {
     /// The mailbox a thread is listed in, other than an inbox, Starred or a split
     /// category: where Move to Inbox applies. Nil when it is in an inbox.
     func outsideInbox(_ id: MailThread.ID) -> Mailbox? {
-        let keys = listings.filter { $0.value.threads.contains { $0.id == id } }.map(\.key.mailbox)
+        let keys = shownIn(id).map(\.mailbox)
         guard !keys.contains(where: \.isInboxLike) else { return nil }
         return keys.first { $0 != .starred && $0 != .important }
     }
@@ -380,25 +393,29 @@ extension AppModel {
             return (key: key, index: index, thread: listing.threads[index])
         }
         let before = listings
+        let copies = foundCopies(of: id).filter { $0.key.key.mailbox == leaves }
         // Back in the inbox: no longer kept out of it, only out of where it now left.
         forgetLeft(id)
         for place in places { listings[place.key]?.threads.removeAll { $0.id == id } }
-        noteLeft(id, from: places.map(\.key))
+        _ = leaveFound([id]) { $0.mailbox == leaves }
+        noteLeft(id, from: places.map(\.key) + copies.keys.map(\.key))
         let outcome = await engine(for: id.account, report: true) {
             try $0.moveToInbox(accountId: id.account, threadId: id.thread, from: from)
         }
         switch outcome {
         case nil:
             listings = before
+            giveBack(copies)
             forgetLeft(id)
             return nil
         case .done: reached(id.account)
         // Offline: it waits on the device and is made once the server can be reached.
         case .queued: isOffline = true
         }
+        if let index = searchResults.firstIndex(where: { $0.id == id }) { searchResults[index].place = .inbox }
         if outcome == .done { await loadCachedCounts(id.account) }
         guard let inverse = undoAction(action: action) else { return nil }
-        let removal = Removal(id: id, inverse: inverse, places: places)
+        let removal = Removal(id: id, inverse: inverse, places: places, found: copies)
         let message = from == .trash ? String(localized: "Restored") : String(localized: "Moved to inbox")
         show(Toast(icon: .done, text: message)) { [weak self] in await self?.undo(removal) }
         return removal
@@ -411,6 +428,8 @@ extension AppModel {
         let inverse: ThreadAction
         /// Where it was listed, to show it there again at once.
         let places: [(key: ListingKey, index: Int, thread: MailThread)]
+        /// The groups whose search had it.
+        let found: [SenderGroupRef: MailThread]
     }
 
     /// Applies an action that takes the thread out, then offers Undo in a toast, as the
@@ -419,8 +438,9 @@ extension AppModel {
         let places = listings.compactMap { key, listing in
             listing.threads.firstIndex { $0.id == id }.map { (key: key, index: $0, thread: listing.threads[$0]) }
         }
+        let found = foundCopies(of: id)
         guard await act(id, action, removes: true) != nil, let inverse = undoAction(action: action) else { return nil }
-        let removal = Removal(id: id, inverse: inverse, places: places)
+        let removal = Removal(id: id, inverse: inverse, places: places, found: found)
         show(Toast(icon: .done, text: message)) { [weak self] in await self?.undo(removal) }
         return removal
     }
@@ -429,11 +449,21 @@ extension AppModel {
     /// (queued while offline). Refused, it is taken out again.
     func undo(_ removal: Removal) async {
         forgetLeft(removal.id)
-        for place in removal.places where listings[place.key]?.threads.contains(where: { $0.id == removal.id }) == false {
-            let threads = listings[place.key]?.threads ?? []
-            listings[place.key]?.threads.insert(place.thread, at: min(place.index, threads.count))
+        // The rows under it move down to make room.
+        withAnimation(UIAccessibility.isReduceMotionEnabled ? .easeInOut(duration: 0.2) : .smooth(duration: 0.25)) {
+            for place in removal.places where listings[place.key]?.threads.contains(where: { $0.id == removal.id }) == false {
+                let threads = listings[place.key]?.threads ?? []
+                listings[place.key]?.threads.insert(place.thread, at: min(place.index, threads.count))
+            }
+            giveBack(removal.found)
         }
-        if await act(removal.id, removal.inverse) == nil { remove(removal.id) }
+        if await act(removal.id, removal.inverse) == nil {
+            remove(removal.id)
+        } else {
+            // Offline too: the engine keeps the counts as they are after the Undo.
+            await loadCachedCounts(removal.id.account)
+            await updateBadge()
+        }
         // It may have waited in Gatekeeper, not been listed.
         if removal.places.isEmpty { await checkWaitingMail() }
     }

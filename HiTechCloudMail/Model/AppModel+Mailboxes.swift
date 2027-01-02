@@ -18,7 +18,7 @@ extension AppModel {
     /// The Inbox tab lists every account's inbox merged: the iPhone's, with more than one
     /// account (in the Space shown).
     var isInboxMerged: Bool {
-        inboxMergesAccounts && spaceAccounts.count > 1
+        (inboxFollowsMailboxes ? showsEveryAccount : inboxMergesAccounts) && spaceAccounts.count > 1
     }
 
     /// The categories the Inbox tab offers: the account's, or merged, any account's (a
@@ -67,6 +67,11 @@ extension AppModel {
             return having.reduce(0) { $0 + count(mailbox, in: $1.id) }
         }
         return accountID.map { count(mailbox, in: $0) } ?? 0
+    }
+
+    /// The box to read after the one shown: the first other category with unread mail.
+    var nextUnreadSplit: SplitCategory? {
+        inboxSplits.first { $0 != shownSplit && unreadCount($0) > 0 }
     }
 
     /// Unread threads in an account's inbox.
@@ -142,6 +147,7 @@ extension AppModel {
     /// Brings a mailbox up to date with the server and lists it from the device again,
     /// with the account's counts and labels. Network.
     func refresh(_ key: ListingKey) async {
+        forgetFoundMail(key)
         if listsMessages(key.mailbox) {
             let answers = gatekeeperGeneration
             async let behind: Void = refreshBehindMessages(key)
@@ -183,18 +189,27 @@ extension AppModel {
         }
         mailboxes[key.account] = boxes
         // A newer merged response may already have published the inbox's unread count.
+        newerCounts[key.account] = nil
         let keepInboxCount = isInbox && (allInboxesParts[key.account]?.revision ?? 0) > revision
         setCounts(keepInboxCount ? counts.filter { $0.labelId != "INBOX" } : counts, for: key.account)
         let names = labelNames(key.account)
         var listing = listings[key] ?? Listing()
         let threads = rows.map { MailThread(row: $0, account: key.account, labelNames: names) }
-        listing.threads = keepingOutLeft(threads, in: key, fresh: true)
-        if !listing.isFresh || listing.nextPage == nil { listing.nextPage = page.nextPage }
+        let shown = keepingOutLeft(threads, in: key, fresh: true)
+        if !listing.isFresh || !Self.endsAlike(shown, as: listing.threads) { listing.nextPage = page.nextPage }
+        listing.threads = shown
         listing.isFresh = true
         listings[key] = listing
         if isInbox { publishInbox(key.account, threads: threads, hasMore: page.nextPage != nil, revision: revision, generation: space) }
         askAttachmentFlags(key)
         await inboxRefreshed(key, answers: answers)
+    }
+
+    /// Whether `rows`, a list brought up to date, still end where `listed` does: none went,
+    /// and none came after the last. Listed afresh, a mailbox keeps its first page alone.
+    nonisolated private static func endsAlike(_ rows: [MailThread], as listed: [MailThread]) -> Bool {
+        let had = Set(listed.map(\.id))
+        return had.isSubset(of: rows.map(\.id)) && rows.last.map { had.contains($0.id) } ?? true
     }
 
     /// The next page of a mailbox, kept after what is listed. Network.
@@ -233,7 +248,8 @@ extension AppModel {
     /// An account's counts as last fetched. Disk.
     func loadCachedCounts(_ account: Account.ID) async {
         if let counts = await engine(for: account, work: { try $0.cachedCounts(accountId: account) }) {
-            setCounts(counts, for: account)
+            let newer = newerCounts[account] ?? []
+            setCounts(counts.filter { !newer.contains($0.labelId) }, for: account)
         }
     }
 

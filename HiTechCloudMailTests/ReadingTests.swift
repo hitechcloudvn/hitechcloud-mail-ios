@@ -41,6 +41,49 @@ struct ReadingTests {
         #expect(wide <= 402)
     }
 
+    /// Google Docs keeps the line breaks around the paragraph inside each item; drawn, they
+    /// put the bullet a line above its text.
+    @Test func aListItemsTextStaysBesideItsBullet() async throws {
+        let mail = "<ul><li style=\"white-space:pre\">\n<p style=\"margin:0\"><span style=\"white-space:pre-wrap\">Sample item</span></p>\n</li></ul>"
+        let view = WKWebView(frame: CGRect(x: 0, y: 0, width: 402, height: 800))
+        view.loadHTMLString(MailDocument.html(mail, images: false), baseURL: nil)
+        while view.isLoading { try await Task.sleep(for: .milliseconds(20)) }
+        let height = try #require(try await view.evaluateJavaScript("document.querySelector('li').getBoundingClientRect().height") as? Double)
+        // One line of 17px text is about 26 points high; the drawn line breaks make it three.
+        #expect(height < 40)
+    }
+
+    /// The reset many newsletters start with, which a reply quotes along with them, takes
+    /// neither the space at the sides nor the page's own size. A mail wider than the screen
+    /// keeps the space on both sides once it is fitted.
+    @Test(arguments: [nil, 600]) func aMailsResetKeepsTheSpaceAtTheSides(table: Int?) async throws {
+        let configuration = MailWebConfiguration.make(images: RemoteImageScheme { _ in nil })
+        MailWebConfiguration.install(on: configuration.userContentController, images: false, darken: false)
+        let view = WKWebView(frame: CGRect(x: 0, y: 0, width: 402, height: 800), configuration: configuration)
+        let width = table.map { "\($0)px" } ?? "100%"
+        let mail = """
+        <style>html, body { margin: 0 auto !important; padding: 0 !important; height: 100% !important; width: 100% !important; }</style>
+        <p id="text">Hi</p><div id="table" style="width:\(width)">Table</div>
+        """
+        view.loadHTMLString(MailDocument.html(mail, images: false), baseURL: nil)
+        while view.isLoading { try await Task.sleep(for: .milliseconds(20)) }
+
+        func metric(_ js: String) async throws -> Double {
+            try #require(try await view.evaluateJavaScript(js, in: nil, contentWorld: MailWebConfiguration.world) as? Double)
+        }
+        // The fitted viewport takes effect a moment after the page has loaded.
+        let page = Double(table.map { $0 + 40 } ?? 402)
+        for _ in 0..<50 where try await metric("window.innerWidth") != page {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(try await metric("window.innerWidth") == page)
+        #expect(try await metric("document.documentElement.scrollWidth") == page)
+        #expect(try await metric("document.getElementById('text').getBoundingClientRect().left") == 20)
+        #expect(try await metric("document.getElementById('table').getBoundingClientRect().right") == page - 20)
+        // The mail's own height, not the screen's.
+        #expect(try await metric("document.documentElement.getBoundingClientRect().height") < 400)
+    }
+
     @Test func linkTagsAreMadeInert() {
         let mail = #"<LINK rel="preconnect" href="https://t.example"><link/><Link\#thref=x><linked>ok</linked><p>link</p>"#
         let inert = MailDocument.withoutLinks(mail)
@@ -62,7 +105,7 @@ struct ReadingTests {
 
     // MARK: Where the mail view may go
 
-    @Test func onlyHiTechCloudMailsDocumentLoadsAndOnlyTappedWebOrMailLinksLeave() throws {
+    @Test func onlyHiTechCloudMailsDocumentLoadsAndOnlyTappedWebMailOrPhoneLinksLeave() throws {
         let blank = URL(string: "about:blank")
         let web = try #require(URL(string: "https://example.com/a"))
         let mail = try #require(URL(string: "mailto:a@example.com"))
@@ -71,6 +114,11 @@ struct ReadingTests {
         #expect(MailNavigation.decide(blank, tapped: false, mainFrame: true, pendingLoads: 0) == .cancel)
         #expect(MailNavigation.decide(web, tapped: true, mainFrame: true, pendingLoads: 0) == .open(web))
         #expect(MailNavigation.decide(mail, tapped: true, mainFrame: true, pendingLoads: 0) == .open(mail))
+        // A phone number too, and never by itself.
+        let phone = try #require(URL(string: "tel:+33123456789"))
+        #expect(MailNavigation.decide(phone, tapped: true, mainFrame: true, pendingLoads: 0) == .open(phone))
+        #expect(MailNavigation.decide(phone, tapped: false, mainFrame: true, pendingLoads: 0) == .cancel)
+        #expect(MailNavigation.decide(phone, tapped: false, mainFrame: false, pendingLoads: 0) == .cancel)
         // An email in HiTechCloud Mail opens when it is tapped, and never leaves the app.
         let email = URL(string: "hitechcloud-mail://message/a@x.test")!
         #expect(MailNavigation.decide(email, tapped: true, mainFrame: true, pendingLoads: 0) == .open(email))
@@ -79,7 +127,7 @@ struct ReadingTests {
         // What the mail starts by itself (a meta refresh, a frame) goes nowhere.
         #expect(MailNavigation.decide(web, tapped: false, mainFrame: true, pendingLoads: 1) == .cancel)
         #expect(MailNavigation.decide(web, tapped: false, mainFrame: false, pendingLoads: 0) == .cancel)
-        for link in ["javascript:alert(1)", "file:///etc/hosts", "data:text/html,hi", "tel:123", "hitechcloud-mail-image:https://a.example/x", "https://"] {
+        for link in ["javascript:alert(1)", "file:///etc/hosts", "data:text/html,hi", "tel:*21*0123456789%23", "facetime:+33123456789", "hitechcloud-mail-image:https://a.example/x", "https://"] {
             #expect(MailNavigation.decide(URL(string: link), tapped: true, mainFrame: true, pendingLoads: 0) == .cancel, "\(link)")
         }
         #expect(MailNavigation.decide(nil, tapped: true, mainFrame: true, pendingLoads: 1) == .cancel)

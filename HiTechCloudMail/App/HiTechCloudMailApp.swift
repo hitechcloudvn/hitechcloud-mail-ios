@@ -38,6 +38,8 @@ struct HiTechCloudMailApp: App {
             #endif
         }
         .onChange(of: scenePhase) { _, phase in
+            // Already on the way out: once the iPhone is locked, nothing protected can be written.
+            if phase == .inactive { keepWriting() }
             if phase == .background { flush() }
             // MARK: Usage counts
             // Each time HiTechCloud Mail comes to the front: one anonymous count (`UsageCounts`).
@@ -82,12 +84,19 @@ struct HiTechCloudMailApp: App {
         }
         #if DEBUG
         if UserDefaults.standard.bool(forKey: "SignedIn") {
-            let signedOut: Set<Account.ID> = UserDefaults.standard.string(forKey: "SettingsScreen") == "signed-out" ? [SampleData.personal.id] : []
+            // MARK: Signed out: `-SignedOut all` (nothing kept), `first` (one of them just signed
+            // in to) or `one` (the others' mail is there).
+            let demo = UserDefaults.standard.string(forKey: "SignedOut")
+            let signedOut: Set<Account.ID> = if demo == "all" {
+                Set(SampleData.spaced.map(\.id))
+            } else if demo == "one" || demo == "first" || UserDefaults.standard.string(forKey: "SettingsScreen") == "signed-out" {
+                [SampleData.personal.id]
+            } else { [] }
             let app = AppModel.sample(
                 offline: UserDefaults.standard.bool(forKey: "Offline"), signedOut: signedOut,
                 appleContacts: UserDefaults.standard.string(forKey: "AppleContacts").flatMap(SampleContactSource.Demo.init) ?? .off,
                 // MARK: First sync: `-FirstSync YES`, nothing kept and the first listing held.
-                firstSync: UserDefaults.standard.bool(forKey: "FirstSync"),
+                firstSync: UserDefaults.standard.bool(forKey: "FirstSync") || demo == "all",
                 // MARK: Spaces: `-SampleSpaces YES`, Work, Personal and Side project.
                 spaces: UserDefaults.standard.bool(forKey: "SampleSpaces"),
                 // MARK: Gatekeeper: `-Gatekeeper YES`, four people waiting.
@@ -104,6 +113,7 @@ struct HiTechCloudMailApp: App {
             // `-Present search -SearchQuery mi`: People and the conversations for what is typed.
             app.isSearching = UserDefaults.standard.string(forKey: "Present") == "search"
             app.signedOut = signedOut
+            if demo == "first" { app.reconnecting = SampleData.accounts.map(\.id) }
             app.startParityDemo()
             return app
         }
@@ -120,6 +130,18 @@ struct HiTechCloudMailApp: App {
         Task {
             await app.enteredBackground()
             await app.flush()
+            // Last, as it waits for the server; what it saved is then written too.
+            await app.saveOpenMessage()
+            await app.flush()
+            task.end()
+        }
+    }
+
+    /// Keeps the message being written on this iPhone.
+    private func keepWriting() {
+        let task = BackgroundTaskToken(name: "Keeping your message")
+        Task {
+            await app.keepOpenMessages()
             task.end()
         }
     }

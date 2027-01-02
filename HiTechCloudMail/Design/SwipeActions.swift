@@ -33,8 +33,11 @@ struct SwipeAction: Identifiable {
     let title: LocalizedStringKey
     let accessibilityName: LocalizedStringKey
     let role: Role
+    /// It takes the row out of its list: the row slides on out the way it was swiped and its
+    /// room closes, then the action runs.
+    var leaves: Bool
     /// What the button, a full swipe and VoiceOver's action run.
-    let run: () -> Void
+    var run: () -> Void
 
     init(
         id: String,
@@ -42,6 +45,7 @@ struct SwipeAction: Identifiable {
         title: LocalizedStringKey,
         accessibilityName: LocalizedStringKey? = nil,
         role: Role,
+        leaves: Bool = false,
         run: @escaping () -> Void
     ) {
         self.id = id
@@ -49,8 +53,12 @@ struct SwipeAction: Identifiable {
         self.title = title
         self.accessibilityName = accessibilityName ?? title
         self.role = role
+        self.leaves = leaves
         self.run = run
     }
+
+    /// A menu a tap opens in place of running it (the preview in Settings).
+    var menu: AnyView?
 }
 
 extension View {
@@ -66,7 +74,8 @@ extension View {
     /// Swipes this row both ways to its actions (`SwipeActionsRow`), with them as VoiceOver
     /// actions too. `leading` runs from the leading edge in, `trailing` from the content out
     /// (the outermost last); a full swipe runs the outermost one where allowed. `edgeInset`
-    /// keeps the buttons off the screen's edge.
+    /// keeps the buttons off the screen's edge. With `rest`, the row opens by itself to show the
+    /// buttons of that side, and again after a swipe (the preview in Settings).
     func swipeRow(
         id: String,
         openRow: Binding<String?>,
@@ -74,7 +83,8 @@ extension View {
         trailing: [SwipeAction] = [],
         fullSwipeLeading: Bool = false,
         fullSwipeTrailing: Bool = false,
-        edgeInset: CGFloat = SwipeMetrics.edgeInset
+        edgeInset: CGFloat = SwipeMetrics.edgeInset,
+        rest: HorizontalEdge? = nil
     ) -> some View {
         SwipeActionsRow(
             id: id,
@@ -83,10 +93,19 @@ extension View {
             trailing: trailing,
             fullSwipeLeading: fullSwipeLeading,
             fullSwipeTrailing: fullSwipeTrailing,
-            edgeInset: edgeInset
+            edgeInset: edgeInset,
+            rest: rest
         ) {
             swipeAccessibilityActions(leading + trailing)
         }
+    }
+}
+
+extension View {
+    /// Takes a sideways drag and does nothing with it, so a row with no swipe actions does
+    /// not open when swiped.
+    func ignoresSwipes() -> some View {
+        gesture(HorizontalPan(isEnabled: true, handle: { _ in }))
     }
 }
 
@@ -141,6 +160,24 @@ nonisolated enum SwipeMetrics {
         return (1 - 1 / (distance * 0.55 / dimension + 1)) * dimension
     }
 
+    /// How far a row leaving its list slides, so its button ends `edgeInset` from both edges.
+    static func leaveDistance(width: CGFloat, edgeInset: CGFloat) -> CGFloat {
+        width + contentGap - edgeInset
+    }
+
+    /// A leaving row slides out for `leaveSlide`; from `leaveCloseDelay` on, its room closes
+    /// over `leaveClose`.
+    static let leaveSlide: TimeInterval = 0.2
+    static let leaveCloseDelay: TimeInterval = 0.13
+    static let leaveClose: TimeInterval = 0.23
+    /// Under Reduce Motion it only fades.
+    static let leaveFade: TimeInterval = 0.2
+
+    /// The whole way out, after which the action runs.
+    static func leaveTime(reduceMotion: Bool) -> TimeInterval {
+        reduceMotion ? leaveFade : leaveCloseDelay + leaveClose
+    }
+
     /// Where a row goes when the finger lets go.
     enum Release: Equatable {
         case close
@@ -181,6 +218,7 @@ struct SwipeActionsRow<Content: View>: View {
     /// A full swipe left runs `trailing.last`.
     let fullSwipeTrailing: Bool
     var edgeInset: CGFloat = SwipeMetrics.edgeInset
+    var rest: HorizontalEdge?
     @ViewBuilder let content: Content
 
     /// Positive with the leading actions out, negative with the trailing.
@@ -191,6 +229,13 @@ struct SwipeActionsRow<Content: View>: View {
     /// Past the full swipe's threshold: the outermost action covers the rest.
     @State private var isPastThreshold = false
     @State private var thresholdCrossings = 0
+    /// The action taking the row out of its list, from the moment it is chosen.
+    @State private var leaving: SwipeAction.ID?
+    @State private var departures = 0
+    /// 0 to 1 as a leaving row's room closes.
+    @State private var closed: CGFloat = 0
+    /// Under Reduce Motion, the leaving row fades where it is.
+    @State private var isFaded = false
 
     var body: some View {
         content
@@ -198,7 +243,7 @@ struct SwipeActionsRow<Content: View>: View {
             .contentShape(.interaction, .rect)
             // A tap on the open row closes it instead of opening the thread.
             .overlay {
-                if offset != 0 {
+                if offset != 0, leaving == nil {
                     Color.clear
                         .contentShape(.rect)
                         .onTapGesture { close() }
@@ -206,23 +251,54 @@ struct SwipeActionsRow<Content: View>: View {
                 }
             }
             .offset(x: offset)
+            .modifier(ClosingRoom(closed: closed))
             .background { actionsLayer }
+            .opacity(isFaded ? 0 : 1)
+            .allowsHitTesting(leaving == nil)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             // Only toward a side with actions (or back from an open one), so a swipe the
             // row has no use for goes to whatever is around it.
             .gesture(HorizontalPan(
-                isEnabled: !leading.isEmpty || !trailing.isEmpty,
+                isEnabled: leaving == nil && (!leading.isEmpty || !trailing.isEmpty),
                 allowsRight: !leading.isEmpty || offset < 0,
                 allowsLeft: !trailing.isEmpty || offset > 0,
                 handle: handlePan
             ))
             .sensoryFeedback(.impact(weight: .medium), trigger: thresholdCrossings)
+            .sensoryFeedback(.impact(weight: .light), trigger: departures)
             .onChange(of: openRow) { _, row in
-                if row != id, offset != 0, !isDragging { settle(to: 0) }
+                if row != id, offset != 0, !isDragging, leaving == nil { settle(to: 0) }
             }
+            .onChange(of: resting?.actions) {
+                if rest != nil, !isDragging { settle(to: 0) }
+            }
+            .task(id: resting) { await openAtRest() }
             #if DEBUG
             .onChange(of: openRow, initial: true) { _, row in openForDemo(row) }
             #endif
+    }
+
+    // MARK: Rest
+
+    /// What opens the row by itself: its buttons, once it is closed and let go.
+    private struct Resting: Equatable {
+        let isClosed: Bool
+        let actions: [SwipeAction.ID]
+    }
+
+    private var resting: Resting? {
+        guard let rest else { return nil }
+        let isClosed = offset == 0 && !isDragging && width > 0
+        return Resting(isClosed: isClosed, actions: (rest == .leading ? leading : trailing).map(\.id))
+    }
+
+    private func openAtRest() async {
+        guard let rest, let resting, resting.isClosed, !resting.actions.isEmpty else { return }
+        // Long enough to see the row as it is before its buttons.
+        guard (try? await Task.sleep(for: .seconds(0.7))) != nil else { return }
+        let distance = SwipeMetrics.openDistance(count: resting.actions.count, edgeInset: edgeInset)
+        settle(to: rest == .leading ? distance : -distance)
+        openRow = id
     }
 
     // MARK: Buttons
@@ -233,11 +309,18 @@ struct SwipeActionsRow<Content: View>: View {
         SwipeActionsLayer(
             offset: offset,
             stretch: isPastThreshold ? 1 : 0,
-            leading: leading,
-            trailing: trailing,
+            labels: leaving == nil ? 1 : 0,
+            leading: shown(leading),
+            trailing: shown(trailing),
             edgeInset: edgeInset,
             tap: tap
         )
+    }
+
+    /// A leaving row keeps only the button that takes it out.
+    private func shown(_ actions: [SwipeAction]) -> [SwipeAction] {
+        guard let leaving, actions.contains(where: { $0.id == leaving }) else { return actions }
+        return actions.filter { $0.id == leaving }
     }
 
     private func actions(towards offset: CGFloat) -> [SwipeAction] {
@@ -288,8 +371,7 @@ struct SwipeActionsRow<Content: View>: View {
         ) {
         case .run:
             let action = offset < 0 ? trailing.last : leading.first
-            close()
-            action?.run()
+            if let action { take(action) } else { close() }
         case .open(let target):
             settle(to: target)
             openRow = id
@@ -299,8 +381,58 @@ struct SwipeActionsRow<Content: View>: View {
     }
 
     private func tap(_ action: SwipeAction) {
-        close()
-        action.run()
+        guard leaving == nil else { return }
+        take(action)
+    }
+
+    /// Runs `action`: at once with the row springing back, or once the row is out.
+    private func take(_ action: SwipeAction) {
+        if action.leaves {
+            leave(with: action)
+        } else {
+            close()
+            action.run()
+        }
+    }
+
+    /// The row slides on out, its button over the whole of it, and its room closes. The
+    /// action runs then, whether or not the row is still on screen.
+    private func leave(with action: SwipeAction) {
+        departures += 1
+        // The button's icon and word go before its room is too short for them.
+        withAnimation(.easeOut(duration: 0.11).delay(0.1)) { leaving = action.id }
+        if openRow == id { openRow = nil }
+        if reduceMotion {
+            withAnimation(.easeOut(duration: SwipeMetrics.leaveFade)) { isFaded = true }
+        } else {
+            let way: CGFloat = offset < 0 ? -1 : 1
+            withAnimation(.easeOut(duration: SwipeMetrics.leaveSlide)) {
+                offset = way * SwipeMetrics.leaveDistance(width: width, edgeInset: edgeInset)
+                isPastThreshold = true
+            }
+            withAnimation(.easeInOut(duration: SwipeMetrics.leaveClose).delay(SwipeMetrics.leaveCloseDelay)) {
+                closed = 1
+            }
+        }
+        let wait = SwipeMetrics.leaveTime(reduceMotion: reduceMotion)
+        Task {
+            try? await Task.sleep(for: .seconds(wait))
+            action.run()
+            // Still listed (the action was refused): the row comes back.
+            try? await Task.sleep(for: .seconds(1))
+            comeBack()
+        }
+    }
+
+    private func comeBack() {
+        guard leaving != nil else { return }
+        withAnimation(motion) {
+            leaving = nil
+            offset = 0
+            isPastThreshold = false
+            closed = 0
+            isFaded = false
+        }
     }
 
     private func close() {
@@ -349,6 +481,36 @@ struct SwipeActionsRow<Content: View>: View {
     #endif
 }
 
+/// Closes the room of a row leaving its list, from its foot up.
+private struct ClosingRoom: ViewModifier {
+    let closed: CGFloat
+
+    func body(content: Content) -> some View {
+        ClosingLayout(closed: closed) { content }
+    }
+}
+
+/// Its one view at its own size, in `closed` less of its height.
+private struct ClosingLayout: Layout {
+    var closed: CGFloat
+
+    var animatableData: CGFloat {
+        get { closed }
+        set { closed = newValue }
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let size = subviews.first?.sizeThatFits(proposal) else { return .zero }
+        return CGSize(width: size.width, height: size.height * (1 - min(max(closed, 0), 1)))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        // At rest, all the height it was given; closing, its own height all along.
+        let height = closed > 0 ? proposal.height : bounds.height
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(width: bounds.width, height: height))
+    }
+}
+
 /// The buttons behind a `SwipeActionsRow`. `Animatable`, so SwiftUI redraws it with every
 /// in-between `offset` while the row springs open or shut, and each button's width, icon
 /// and label follow the row on screen instead of jumping to where the spring will end up.
@@ -359,6 +521,8 @@ struct SwipeActionsRow<Content: View>: View {
 private struct SwipeActionsLayer: View, Animatable {
     var offset: CGFloat
     let stretch: CGFloat
+    /// The buttons' icons and words: 0 as a row leaves.
+    let labels: CGFloat
     let leading: [SwipeAction]
     let trailing: [SwipeAction]
     let edgeInset: CGFloat
@@ -373,6 +537,7 @@ private struct SwipeActionsLayer: View, Animatable {
         SwipeActionsStack(
             offset: offset,
             stretch: stretch,
+            labels: labels,
             leading: leading,
             trailing: trailing,
             edgeInset: edgeInset,
@@ -387,6 +552,7 @@ private struct SwipeActionsStack: View, Animatable {
     let offset: CGFloat
     /// 0 to 1 as a full swipe stretches the outermost button over the rest.
     var stretch: CGFloat
+    let labels: CGFloat
     let leading: [SwipeAction]
     let trailing: [SwipeAction]
     let edgeInset: CGFloat
@@ -415,6 +581,7 @@ private struct SwipeActionsStack: View, Animatable {
                         action: action,
                         width: width + (available - width) * stretch,
                         stretch: stretch,
+                        labels: labels,
                         edge: edge
                     ) {
                         tap(action)
@@ -447,6 +614,7 @@ private struct SwipeButton: View {
     let width: CGFloat
     /// 0 to 1 as a full swipe stretches it.
     let stretch: CGFloat
+    let labels: CGFloat
     let edge: HorizontalEdge
     let tap: () -> Void
 
@@ -489,8 +657,10 @@ private struct SwipeButton: View {
                     .offset(x: labelX, y: labelY)
             }
             .foregroundStyle(Color.onAccent)
+            .opacity(labels)
             .frame(width: max(width, 0))
-            .frame(maxHeight: .infinity)
+            // Shorter than its icon and label too, as a leaving row closes.
+            .frame(minHeight: 0, maxHeight: .infinity)
             // One layer, so the icon's image layer clips with the label.
             .compositingGroup()
             .clipShape(.capsule)
@@ -498,6 +668,11 @@ private struct SwipeButton: View {
         }
         .buttonStyle(.plain)
         .background(action.role.tint, in: .capsule)
+        .overlay {
+            if let menu = action.menu {
+                Menu { menu } label: { Color.clear.contentShape(.capsule) }
+            }
+        }
         .accessibilityLabel(Text(action.accessibilityName))
     }
 

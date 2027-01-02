@@ -3,8 +3,8 @@ import HiTechCloudMailCore
 import Testing
 @testable import HiTechCloudMail
 
-/// The list's look (Settings › Appearance), as on the Mac: each row of a list of several
-/// accounts marked with its account's colour.
+/// The list's look (Settings › Lists and swipes), as on the Mac: each row of a list of several
+/// accounts names its account, in its colour.
 @MainActor
 struct ListLookTests {
     private func app(_ accounts: [HiTechCloudMailCore.Account]) async -> AppModel {
@@ -13,8 +13,8 @@ struct ListLookTests {
         return app
     }
 
-    @Test func theCalmListIsTheDefault() {
-        #expect(!ListLook.accountColorsByDefault)
+    @Test func aMixedListNamesItsAccountsByDefault() {
+        #expect(ListLook.accountNamesByDefault)
     }
 
     @Test func anAccountsChosenColourMarksItsRows() async {
@@ -28,8 +28,8 @@ struct ListLookTests {
         let app = await app(ids.map { id in
             HiTechCloudMailCore.Account(id: id, email: "\(id)@example.org", kind: .imap, isDefault: id == "a1", aliases: [])
         })
-        // Red, blue, yellow, green, purple.
-        #expect(ids.map { app.accountStripe($0) } == ["#fb4c2f", "#4a86e8", "#fad165", "#16a766", "#a479e2"])
+        // Blue, orange, green, purple, teal: never red first.
+        #expect(ids.map { app.accountStripe($0) } == ["#4a86e8", "#ffad47", "#16a766", "#a479e2", "#2da2bb"])
     }
 
     @Test func theAutomaticColoursAreTheEnginesPaletteEachOnce() {

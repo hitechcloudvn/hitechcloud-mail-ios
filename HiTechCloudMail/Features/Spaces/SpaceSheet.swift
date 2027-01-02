@@ -1,10 +1,10 @@
 import HiTechCloudMailCore
 import SwiftUI
 
-/// 18 · Spaces · New Space (and Edit Space): its name, its icon (the Letter or one of the
-/// kit's glyphs), its colour (none, the accent, or the palette's), and the accounts of other
-/// Spaces to move into it, each with the Space it is in now. Over them, the Space as it will
-/// look in the bar.
+/// 18 · Spaces · New Space (and Edit Space): its name, the accounts of other
+/// Spaces to move into it, each with the Space it is in now, its icon (the Letter or one of the
+/// kit's glyphs) and its colour (none, the accent, or the palette's). Over them, the Space as
+/// it will look in the bar. Settings edits a Space on its own page (`SpaceSettingsView`).
 struct SpaceSheet: View {
     let mode: SpaceSheetMode
     @Environment(AppModel.self) private var app
@@ -21,7 +21,14 @@ struct SpaceSheet: View {
             header
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
-                    preview
+                    if isFirst {
+                        Text("Keep work and life apart: a Space groups your accounts, and Mailboxes shows one at a time.", comment: "Settings › Spaces before there are any: what they are.")
+                            .hitechcloudmailText(.subhead)
+                            .foregroundStyle(Color.textSecondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 4)
+                    }
+                    SpacePreview(name: trimmed, icon: icon, color: color)
                     GroupCard {
                         FieldRow("Name", divider: false) {
                             TextField(text: $name, prompt: Text.fieldPrompt("Name")) { Text("Name") }
@@ -31,10 +38,6 @@ struct SpaceSheet: View {
                                 .onSubmit(save)
                         }
                     }
-                    SectionHeader("ICON")
-                    GroupCard { icons }
-                    SectionHeader("COLOR")
-                    GroupCard { swatches }
                     if !others.isEmpty {
                         SectionHeader("ACCOUNTS")
                         GroupCard {
@@ -42,8 +45,12 @@ struct SpaceSheet: View {
                                 accountRow(account, divider: index > 0)
                             }
                         }
-                        GroupFootnote(Text("Checked accounts move here from their Space.", comment: "Spaces: under the accounts in New Space and Edit Space."))
+                        if let whereTheyGo { GroupFootnote(whereTheyGo) }
                     }
+                    SectionHeader("ICON")
+                    GroupCard { SpaceIconPicker(name: name, color: color, icon: $icon) }
+                    SectionHeader("COLOR")
+                    GroupCard { SpaceColorPicker(color: $color) }
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 4)
@@ -78,7 +85,7 @@ struct SpaceSheet: View {
                 .opacity(trimmed.isEmpty ? 0.4 : 1)
         }
         .padding(.horizontal, 16)
-        .padding(.top, 20)
+        .padding(.top, 18)
         .padding(.bottom, 12)
     }
 
@@ -88,93 +95,13 @@ struct SpaceSheet: View {
             : Text("Edit Space", comment: "Spaces: the title of the sheet that edits a Space.")
     }
 
-    /// The Space as it shows in the bar, following the name, icon and colour as they change.
-    /// What it says is in the fields under it.
-    private var preview: some View {
-        let tint = SpaceTint(color)
-        return HStack(spacing: 8) {
-            SpaceGlyph(icon: icon, name: trimmed, size: 22)
-                .foregroundStyle(tint.ink)
-            Group {
-                if trimmed.isEmpty { Text("Name") } else { Text(verbatim: trimmed) }
-            }
-            .hitechcloudmailText(.subheadMedium)
-            .foregroundStyle(trimmed.isEmpty ? Color.textFaint : Color.textPrimary)
-            .lineLimit(1)
+    /// What becomes of the accounts: those checked, or for the first Space the others.
+    private var whereTheyGo: Text? {
+        guard isFirst else {
+            return Text("Checked accounts move here from their Space.", comment: "Spaces: under the accounts in New Space and Edit Space.")
         }
-        .padding(.leading, SpaceRow.nameLead)
-        .padding(.trailing, SpaceRow.nameEnd)
-        .frame(minHeight: 54)
-        .background(tint.wash, in: .capsule)
-        .frame(maxWidth: .infinity)
-        .padding(.top, 8)
-        .padding(.bottom, 20)
-        .animation(.smooth(duration: 0.25), value: color)
-        .accessibilityHidden(true)
-    }
-
-    /// The Letter (the name's first letter), then every icon, in 36 pt tiles; the one picked
-    /// on the colour's wash.
-    private var icons: some View {
-        let tint = SpaceTint(color)
-        return LazyVGrid(columns: [GridItem(.adaptive(minimum: 36, maximum: 36), spacing: 6)], alignment: .leading, spacing: 6) {
-            tile(nil, tint: tint, label: Text("Letter", comment: "Spaces: the icon choice that shows the first letter of the Space's name."))
-            ForEach(SpaceIcon.allCases) { choice in
-                tile(choice.rawValue, tint: tint, label: choice.title)
-            }
-        }
-        .padding(12)
-    }
-
-    private func tile(_ choice: String?, tint: SpaceTint, label: Text) -> some View {
-        let isPicked = icon == choice
-        return Button { icon = choice } label: {
-            SpaceGlyph(icon: choice, name: name, size: 20)
-                .foregroundStyle(isPicked ? tint.ink : Color.textSecondary)
-                .frame(width: 36, height: 36)
-                .background {
-                    if isPicked { RoundedRectangle(cornerRadius: 10).fill(tint.wash) }
-                }
-                .contentShape(.rect(cornerRadius: 10))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
-        .accessibilityAddTraits(isPicked ? .isSelected : [])
-    }
-
-    /// No color (the accent), then the palette, in one row; the one picked ringed.
-    private var swatches: some View {
-        HStack(spacing: 0) {
-            swatch(nil, label: Text("No color", comment: "Spaces: the colour choice for none (the accent)."))
-            ForEach(app.palette, id: \.hex) { choice in
-                swatch(choice.hex, label: choice.label)
-            }
-        }
-        .padding(12)
-    }
-
-    private func swatch(_ hex: String?, label: Text) -> some View {
-        let isPicked = color?.lowercased() == hex
-        return Button { color = hex } label: {
-            ZStack {
-                if let fill = Color(engineHex: hex) {
-                    Circle().fill(fill).padding(isPicked ? 5 : 4)
-                } else {
-                    Circle()
-                        .strokeBorder(Color.textTertiary, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
-                        .padding(5)
-                }
-                if isPicked {
-                    Circle().strokeBorder(Color.textPrimary, lineWidth: 2)
-                }
-            }
-            .frame(width: 28, height: 28)
-            .frame(maxWidth: .infinity)
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
-        .accessibilityAddTraits(isPicked ? .isSelected : [])
+        guard moving.count < others.count else { return nil }
+        return Text("The other accounts go in “\(AppModel.firstSpaceName)”.", comment: "Spaces: under the accounts in New Space, for the first one. The name is the other Space's (\"Personal\"), made with it.")
     }
 
     private func accountRow(_ account: Account, divider: Bool) -> some View {
@@ -222,6 +149,9 @@ struct SpaceSheet: View {
         if case .new = mode { true } else { false }
     }
 
+    /// The first Space is being made.
+    private var isFirst: Bool { isNew && !app.hasSpaces }
+
     private var editing: HiTechCloudMailCore.Space? {
         if case .edit(let space) = mode { space } else { nil }
     }
@@ -245,6 +175,7 @@ struct SpaceSheet: View {
             name = ""
             icon = nil
             color = app.newSpaceColor
+            if case .new(_, let checked) = mode { moving = Set(checked) }
         }
         isNaming = true
     }
@@ -261,7 +192,7 @@ struct SpaceSheet: View {
         dismiss()
         Task {
             switch mode {
-            case .new(let shows):
+            case .new(let shows, _):
                 await app.addSpace(name: name, icon: icon, color: color, moving: ordered, shows: shows)
             case .edit(let space):
                 await app.updateSpace(space.id, name: name, icon: icon, color: color)

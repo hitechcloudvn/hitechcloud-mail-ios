@@ -54,14 +54,17 @@ its own file:
 | `AppModel+Compose.swift`      | The composer (`Composer`): opening it, drafts saved once typing pauses, signatures, suggestions |
 | `AppModel+ComposeHooks.swift` | What other areas call: `compose`, `startAnswer`, `openDraft`, `openMailto`, `startUnsubscribe`, `catchUpOutbox`, `outboxDeadline` |
 | `AppModel+Templates.swift`    | Mail templates: the list, save (replaces the same name), rename, delete and Undo, what a composer gives and takes |
-| `AppModel+Sending.swift`      | Send (held for the undo time, Undo in the toast), waiting for the connection, Send later, the toast (`show(_:undo:)`) |
+| `AppModel+Sending.swift`      | Send (held for the undo time, Undo in the toast), waiting for the connection, Send later, the toast (`show(_:undo:)`) and the held messages' toasts kept under it (`heldSendToasts`) |
 | `AppModel+Protection.swift`   | What a message asks to be signed and encrypted with, read before anything is saved or sent; Find key; Send unencrypted |
-| `AppModel+HeldDrafts.swift`   | Closed messages that could not be saved: kept on this iPhone (`HeldDraftStore`), said once, saved when they can be |
+| `AppModel+HeldDrafts.swift`   | Messages not saved to Drafts, closed or being written: kept on this iPhone (`HeldDraftStore`), said once, saved when they can be |
 | `AppModel+HeldSends.swift`    | Send later messages due that cannot be protected: told once, opened off the list, `SendLaterLock` |
 | `AppModel+Scheduled.swift`    | The Scheduled list: an account's or the Space's Send later messages, Send now, Change time, Cancel schedule |
 | `AppModel+ScheduledWriting.swift` | A Send later message opened in Compose: it keeps its time, and never goes while it is written |
-| `AppModel+Keys.swift`         | The accounts' keys and certificates, other people's keys (Settings › Keys), Add key |
+| `AppModel+Keys.swift`         | The accounts' keys and certificates, other people's keys (Settings › Privacy & Security › Keys), Add key |
 | `AppModel+Search.swift`       | Search: one account, or every one of the Space from All inboxes; the device's matches at once, then each server's, a page at a time |
+| `AppModel+RecentSearches.swift` | The last five searches gone through with, in a protected file on this device (`KeptList`), forgotten with the mail kept here |
+| `AppModel+SearchHub.swift`    | Search's shelves before anything is typed (`SearchHub`): people, files of kept threads, drafts, and the mail read last (ids and times only, in a `KeptList`) |
+| `SearchFilters.swift`         | Search's chips (From, Date, Has file, Unread, Trash and Spam) and the search words they stand for |
 | `AppModel+AllInboxes.swift`   | All inboxes: every account's inbox merged, a page more as it scrolls         |
 | `AppModel+Messages.swift`     | One row per message: its lists, what a message's row opens, and what follows a change to one |
 | `AppModel+Categories.swift`   | Inbox categories: each account's style, "Always show in…", important mail only |
@@ -92,16 +95,18 @@ loads what the device keeps (`cachedThreads`) and then `refresh(key)` brings it 
 rows again from the store, the mailboxes and the counts). `loadMore(key)` adds the next page. Any mailbox works the
 same way: Starred, Sent or a label is `show(ListingKey(account: id, mailbox: .starred))`.
 
-**Split inbox.** An account has it when the engine lists `.split` mailboxes (Gmail). The Inbox then has chips: Inbox
+**Split inbox.** An account has it when the engine lists `.split` mailboxes (Gmail). The Inbox then has a strip of boxes (`CategoryStrip`): All
 (the whole `.inbox`, `split == nil`, shown first and again after switching account), then Primary, Updates
-(with Gmail's Forums and Social) and Promotions (`split.mailbox`), each with its unread count; any other account shows `.inbox` with no chips.
+(with Gmail's Forums and Social) and Promotions (`split.mailbox`), each with its unread count; any other account shows `.inbox` with no strip.
+The strip folds to one line as the list scrolls (`CategoryStripBar`) and scrolls sideways only when its boxes do not fit (`CategoryStripLayout`).
 
 **The phone's layout.** `PhoneRootView` shows one list at a time (`HiTechCloudMail/App/Phone/`), the one
 `MailboxNavigation.list` names, in a stack of its own (`PhoneListStack`). `PhoneHeaderRow` is drawn over that stack: the
-search bar, what can be done to the picked threads while selecting, or an open thread's Back and actions. The mailboxes are
-in `PhoneDrawer`, which is the iPad's `SidebarView` over the page; Compose floats at the list's foot. Every account's
-inbox is the Inbox merged there (`showsEveryAccount` keeps `inboxMergesAccounts` with it), and the All inboxes listing on the
-wider layouts. A view asks `isPhoneLayout` where it differs. `DuoSplitView` has the system's tab bar.
+search bar, what can be done to the picked threads while selecting, or an open thread's Back, arrows and actions. The mailboxes are
+in `PhoneDrawer`, which is the iPad's `SidebarView` over the page; Compose floats at the list's foot. The account picked there
+or under the search bar's picture (`showAccount`) is the one of the Inbox and of the mailbox listed (`inboxFollowsMailboxes`, set
+by `AdaptiveRoot`; `followed`): every account's inbox is the Inbox merged, and the All inboxes listing on the wider layouts. A view asks
+`isPhoneLayout` where it differs. `DuoSplitView` has the system's tab bar.
 
 **Accounts turned off.** `allAccounts` is every account, as Settings lists them; `accounts` leaves out the ones turned
 off, whose every call that opens them the engine refuses. Anything that asks the engine for mail goes over `accounts` (or
@@ -118,7 +123,8 @@ it, and drafts carry it. `sealable` asks the engine's `protectionProblem` before
 refuses is a `ProtectionBlock`, shown as a card. Less is only what the person taps: `SendWithout` holds for one sending
 of exactly that message. A closed message that could not be saved comes back once (`unsavedComposers`); offline, or refused again, it is held
 instead (`heldDrafts`, a file each with complete protection) until it is saved, sent or discarded, never reopened over and
-over. A Send later message that cannot be protected when due stays on the engine's list: `checkHeldSends` tells of it, and
+over. The open message is written there too when HiTechCloud Mail leaves the front or a save of it is refused (`keepOpenMessages`,
+`keepAfterSave`), and the next launch offers once to open it (`offerKept`). A Send later message that cannot be protected when due stays on the engine's list: `checkHeldSends` tells of it, and
 `openHeldSend` takes it off the list and opens it under the one `SendLaterLock` the due send takes too, so it is either
 sent or opened. A signature reads as
 trusted only by `MessageSecurity.seals`. Screens that show or take a secret are `coveredInSwitcher()`; passphrases live
@@ -202,7 +208,7 @@ What each upcoming area starts from:
 - **Reading** (done): HTML in a locked-down `WKWebView` (`Features/Thread/Web/`: a Content-Security-Policy that
   blocks everything remote, the page's JavaScript off, a content rule list, no navigation, a non-persistent store;
   remote images only through the `hitechcloud-mail-image:` scheme, which the engine's `fetchRemoteImage` answers: they load by
-  default, as on the Mac (`loadImages`, Settings › Appearance), or once allowed for a message;
+  default, as on the Mac (`loadImages`, Settings › Reading), or once allowed for a message;
   the Mac's `dark_mail.js` in a content world of its own), the reader (`blocks`) otherwise, attachments in protected
   temporary files for Quick Look and sharing, and `markReadAfterMs`.
 - **Compose and sending** (done): the composer (`Composer`, `Features/Compose/`) opens from the Compose button, an answer

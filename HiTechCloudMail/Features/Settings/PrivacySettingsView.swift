@@ -48,6 +48,17 @@ struct PrivacySettingsView: View {
                 problemCard(problem)
             }
 
+            Color.clear.frame(height: 8)
+            GroupCard {
+                NavigationLink(value: SettingsRoute.keys) {
+                    ListRow(Text("Keys"), icon: .key, divider: false) {
+                        if let count = app.keyBook?.count, count > 0 { ListRowValue(Text(count, format: .number)) }
+                        ListRowChevron()
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+
             SectionHeader("USAGE")
             GroupCard {
                 SettingsToggleRow(title: Text("Anonymous usage counts"), icon: .activity, divider: false, isOn: $countsUsage)
@@ -64,7 +75,7 @@ struct PrivacySettingsView: View {
                 FactRow(icon: .mail, title: Text("Only what it needs"), detail: Text("HiTechCloud Mail asks to read, organize and send. Deleting forever asks once."))
                 FactRow(
                     icon: .eye, title: Text("Mail is shown safely"),
-                    detail: Text("Scripts never run and web links open outside HiTechCloud Mail. Remote images, which can tell senders you opened their mail, are your choice in Settings › Appearance.")
+                    detail: Text("Scripts never run and web links open outside HiTechCloud Mail. Remote images, which can tell senders you opened their mail, are your choice in Settings › Reading.")
                 )
             }
         }

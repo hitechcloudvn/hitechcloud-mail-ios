@@ -83,7 +83,7 @@ Found a security problem? Don't open an issue: see [SECURITY.md](SECURITY.md).
 
 ### Every setting is in the backup
 
-Every setting a person can change in Settings goes in Settings › Backup. The engine's preferences are in it already.
+Every setting a person can change in Settings goes in the backup (Settings › Backup and About). The engine's preferences are in it already.
 A setting this iPhone keeps itself (`@AppStorage` or `UserDefaults`) goes in `DevicePreferences`
 (`HiTechCloudMail/Model/DevicePreferences.swift`), which writes it under the backup's `app.ios` and checks it on import, with a
 line in `DevicePreferencesTests`. Something left out on purpose, such as state that isn't a setting, says so in

@@ -53,6 +53,28 @@ struct SwipeActionsTests {
         #expect(SwipeMetrics.release(offset: -300, velocity: 0, count: 2, isPastThreshold: true, edgeInset: inset) == .run)
     }
 
+    @Test func aLeavingRowsButtonEndsInsetFromBothEdges() {
+        let out = SwipeMetrics.leaveDistance(width: 402, edgeInset: inset)
+        // The button takes what is out, less the gap to the content and its own edge's inset.
+        #expect(out - SwipeMetrics.contentGap - inset == 402 - 2 * inset)
+    }
+
+    @Test func onlyWhatTakesTheThreadOutMakesTheRowLeave() {
+        let app = Fixture.app(FakeEngine())
+        func leaves(_ kind: SwipeButtonKind, keepsMoved: Bool = false) -> Bool {
+            ThreadSwipes.action(
+                kind, id: MailThread.ID(account: "a", thread: "1"), app: app, keepsMoved: keepsMoved,
+                snooze: {}, deleteForever: {}
+            ).leaves
+        }
+        #expect(leaves(.done) && leaves(.trash) && leaves(.moveToInbox))
+        // Search still lists what goes back to the inbox.
+        #expect(!leaves(.moveToInbox, keepsMoved: true))
+        for kind in [SwipeButtonKind.snooze, .deleteForever, .read, .unread, .star, .unstar] {
+            #expect(!leaves(kind))
+        }
+    }
+
     @Test func eachThreadHasItsOwnRowKey() {
         let a = MailThread.ID(account: "a", thread: "1")
         let b = MailThread.ID(account: "a1", thread: "")

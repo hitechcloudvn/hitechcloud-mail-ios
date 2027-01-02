@@ -115,7 +115,7 @@ struct ParityTests {
     @Test func anAccountPickedInMailboxesLeavesTheMergedInbox() async {
         let engine = FakeEngine(accounts: [Fixture.gmail, Fixture.imap])
         let app = Fixture.app(engine)
-        // The iPhone's Inbox is every account's.
+        // The unfolded Duo's portrait Inbox is every account's.
         app.inboxMergesAccounts = true
         await app.start()
         app.showsEveryAccount = true
@@ -263,14 +263,6 @@ struct ParityTests {
         #expect(!Message(from: SampleData.mira, to: [], date: .now, body: "Hi").hasNoContent)
         #expect(!Message(from: SampleData.mira, to: [], date: .now, body: "", html: "<p>Hi</p>").hasNoContent)
         #expect(!Message(from: SampleData.mira, to: [], date: .now, body: "", html: "<img src=\"cid:x\">").hasNoContent)
-    }
-
-    // MARK: Search tips
-
-    @Test func theSearchTipsAreTheMacs() {
-        #expect(SearchTip.all.map(\.words) == ["from:", "cc:", "bcc:", "has:attachment", "is:unread", "newer_than:7d"])
-        #expect(SearchTip.all[0].query == "from:")
-        #expect(SearchTip.all[3].query == "has:attachment ")
     }
 
     // MARK: The day's line

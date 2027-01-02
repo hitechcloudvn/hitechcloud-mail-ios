@@ -1,7 +1,7 @@
 import Foundation
 import HiTechCloudMailCore
 
-/// What a swipe on a thread's row does, as Settings › Swipe Actions offers it: the Mac's
+/// What a swipe on a thread's row does, as Settings › Lists and swipes offers it: the Mac's
 /// own swipe actions (`swipe.rs`).
 nonisolated enum SwipeChoice: String, CaseIterable, Identifiable, Sendable {
     /// No button in that place.

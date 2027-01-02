@@ -353,30 +353,6 @@ extension SpaceItem {
     }
 }
 
-/// A Space's glyph on its wash in a rounded square: the cards in Settings › Spaces, the
-/// account page's Space, the icon grid (`side` square, `glyph` the icon's size).
-struct SpaceChip: View {
-    let icon: String?
-    let name: String
-    let tint: SpaceTint
-    var side: CGFloat = 32
-    var glyph: CGFloat = 16
-    var radius: CGFloat = 9
-
-    var body: some View {
-        SpaceGlyph(icon: icon, name: name, size: glyph)
-            .foregroundStyle(tint.ink)
-            .frame(width: side, height: side)
-            .background(tint.wash, in: .rect(cornerRadius: radius))
-    }
-}
-
-extension SpaceChip {
-    init(_ space: HiTechCloudMailCore.Space, side: CGFloat = 32, glyph: CGFloat = 16, radius: CGFloat = 9) {
-        self.init(icon: space.icon, name: space.name, tint: SpaceTint(space.color), side: side, glyph: glyph, radius: radius)
-    }
-}
-
 // MARK: - The kit's Space Pill
 
 /// The kit's iOS/Space Pill: which Space an account is in, its name after a dot in its

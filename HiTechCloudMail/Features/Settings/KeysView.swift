@@ -1,7 +1,7 @@
 import HiTechCloudMailCore
 import SwiftUI
 
-/// Settings › Keys (21 · Keys): people's OpenPGP keys, where each came from and whether it was
+/// Settings › Privacy & Security › Keys (21 · Keys): people's OpenPGP keys, where each came from and whether it was
 /// verified, and importing one.
 struct KeysView: View {
     @Environment(AppModel.self) private var app

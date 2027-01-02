@@ -41,7 +41,14 @@ final class AppModel {
         }
     }
     /// Accounts whose sign-in is gone (`MailError.signedOut`): they need signing in again.
-    var signedOut: Set<Account.ID> = []
+    var signedOut: Set<Account.ID> = [] {
+        didSet {
+            if !reconnecting.isEmpty, signedOut.isDisjoint(with: reconnecting) { reconnecting = [] }
+        }
+    }
+    /// The accounts the Inbox lists to sign in to, from the first sign-in started there until
+    /// the last one is done or the mail is opened without it (`SignInList`).
+    var reconnecting: [Account.ID] = []
     /// Accounts being turned off or on: their switch waits.
     var switchingAccounts: Set<Account.ID> = []
     /// A sign-in is under way (the provider's page, then the engine finishing it).
@@ -81,6 +88,23 @@ final class AppModel {
     @ObservationIgnored var isPlaceRestored = false
     /// The listings loaded so far, by account and mailbox.
     var listings: [ListingKey: Listing] = [:]
+    /// Group mail by sender (`AppModel+SenderGroups`): what open groups found, those whose
+    /// sender has nothing older, the group on screen and what its menu asks.
+    var groupSearches: [SenderGroupRef: SenderGroupSearch] = [:]
+    /// The conversations each open group last listed: the one left of a group stays listed
+    /// and can be selected.
+    var groupRows: [SenderGroupRef: [MailThread]] = [:]
+    var wholeGroups: Set<SenderGroupRef> = []
+    var groupAsk: GroupAsk?
+    var groupNeedsAccess: GroupAsk?
+    var groupLabelling: LabelRequest?
+    @ObservationIgnored var groupLabellingRef: SenderGroupRef?
+    /// The group whose Delete forever waits for Google's sign-in, its question gone.
+    @ObservationIgnored var groupSigningIn: SenderGroupRef?
+    var openGroup: SenderGroupRef?
+    /// Delete forever calls on their way: what they took off the lists may still come back.
+    var deletingForever = 0
+    @ObservationIgnored var groupCache: [ListingKey: (input: GroupInput, groups: [SenderThreads])] = [:]
     /// How each account's inbox is divided, as last read (`AppModel+Categories`).
     var categories: [Account.ID: InboxCategories] = [:]
     /// Threads that left a listing here and are kept out of what it brings back, until
@@ -116,6 +140,23 @@ final class AppModel {
     var searchAccount: Account.ID?
     /// All accounts was picked in Search, where one account alone is shown.
     var searchesAllAccounts = false
+    /// The accounts the last search could not ask: their mail is missing from its results.
+    var searchFailed: Set<Account.ID> = []
+    /// The last searches gone through with, newest first (`AppModel+RecentSearches`).
+    var recentSearches: [RecentSearch] = []
+    @ObservationIgnored var recentSearchStore = KeptList<RecentSearch>.app("RecentSearches")
+    /// What Search shows before anything is typed (`AppModel+SearchHub`).
+    var searchHub = SearchHub()
+    @ObservationIgnored var readMailStore = KeptList<ReadMail>.app("ReadMail")
+    @ObservationIgnored var loadedReadMail: [ReadMail]?
+    /// Accounts whose Sent mail was brought up to date for Search's people this run.
+    @ObservationIgnored var sentAsked: Set<Account.ID> = []
+    /// Goes up as mail kept here is erased: what was being read for the hub is dropped.
+    @ObservationIgnored var hubEpoch = 0
+    /// What the hub is asking the servers.
+    @ObservationIgnored var hubCalls: [UUID: Task<Void, Never>] = [:]
+    /// The rows of mail read before that no list here has, as the server last gave them.
+    @ObservationIgnored var readRows: [MailThread.ID: MailThread] = [:]
     /// The add-account sheet, while it is up.
     var addingAccount: AddAccountStart?
 
@@ -128,6 +169,10 @@ final class AppModel {
     @ObservationIgnored var waitingRevision = 0
     /// Senders whose answer is on its way to the engine: they no longer show as waiting.
     @ObservationIgnored var answeringSenders: Set<WaitingSender> = []
+    /// When the last answer was tapped: a second tap right after it is not one (`GatekeeperPlace`).
+    @ObservationIgnored var lastAnswerTap: Date?
+    /// The answers the toast up speaks for, by its id: one given meanwhile joins them.
+    @ObservationIgnored var answerNotice: (toast: Toast.ID, answers: [SenderAnswer])?
     /// Bumped once an answer, its Undo or a switch is done: an inbox refresh that started before
     /// it lists the inbox again (`inboxRefreshed`).
     @ObservationIgnored var gatekeeperGeneration = 0
@@ -151,6 +196,9 @@ final class AppModel {
     var composer: Composer?
     /// The toast floating at the foot of the window (Undo send, offline, sent), while it is up.
     var toast: Toast?
+    /// The toasts of messages still in their undo time that a newer one took the place of,
+    /// oldest first. Each comes back as `toast` when the newer one goes.
+    var heldSendToasts: [Toast] = []
     /// The undo the toast up offers (`show(_:undo:)`), by its action's id.
     @ObservationIgnored var toastUndos: [UUID: @MainActor () async -> Void] = [:]
 
@@ -168,6 +216,11 @@ final class AppModel {
     @ObservationIgnored var bulkUndoAsked: Set<UUID> = []
     /// Threads sent to the server in one call, at most (the engine's advice: a few hundred).
     @ObservationIgnored var bulkBatchSize = 100
+    /// Lists being marked as read (`AppModel+MarkAllRead`).
+    @ObservationIgnored var markingAllRead: [ListingKey: MarkAllReadRun] = [:]
+    /// Labels whose unread count here is newer than the one kept on the device, by account,
+    /// until the next check for mail (`AppModel+MarkAllRead`).
+    @ObservationIgnored var newerCounts: [Account.ID: Set<String>] = [:]
     /// Pending draft saves, by composer (debounced; `AppModel+Compose`).
     @ObservationIgnored var draftSaves: [Composer.ID: Task<Void, Never>] = [:]
     /// Composers closed whose last save is not done, by closing (`close`).
@@ -182,6 +235,10 @@ final class AppModel {
     /// are on disk (`AppModel+HeldDrafts`).
     @ObservationIgnored var heldDrafts: [Composer] = []
     @ObservationIgnored var heldDraftStore = HeldDraftStore.app
+    /// Those an earlier run was still writing, until one is offered (`offerKept`).
+    @ObservationIgnored var keptOpen: [Composer] = []
+    /// What is on disk from before is an earlier run's (`HeldDraftStore.removeLeftovers`).
+    @ObservationIgnored var launchedAt = Date.now
     /// What earlier runs kept was all read.
     @ObservationIgnored var areHeldDraftsRestored = false
     /// Drafts saved here, by every thread Drafts may list them under: Gmail puts a draft
@@ -248,6 +305,9 @@ final class AppModel {
     /// The mailbox listed last (the inbox, or a list in Mailboxes): where an opened
     /// thread's neighbours are.
     @ObservationIgnored var lastShown: ListingKey?
+    /// The thread an open page went on to from the one it was opened on (`ThreadReader`), for
+    /// another layout to take up: the page's own path keeps the first one.
+    @ObservationIgnored var steppedThread: (from: MailThread.ID, to: MailThread.ID)?
     /// The neighbours of the open thread being read ahead (`prepareNeighbours`).
     @ObservationIgnored var preparing: Task<Void, Never>?
     /// The inbox's newest threads being read ahead (`readInboxAhead`).
@@ -319,8 +379,26 @@ final class AppModel {
     /// Mailboxes shows every account's mailboxes: All inboxes is the one selected there.
     /// Kept across launches with the account and category.
     var showsEveryAccount = false {
-        didSet { keepPlace() }
+        didSet {
+            keepPlace()
+            guard inboxFollowsMailboxes, showsEveryAccount != oldValue, phase == .signedIn else { return }
+            Task { await showInbox() }
+        }
     }
+    /// The Inbox tab shows what Mailboxes does, one account or all of them (`showAccount`):
+    /// the iPhone's, set by its layout. Every account's to begin with.
+    var inboxFollowsMailboxes = false {
+        didSet {
+            // The one account picked stays the one shown as a Duo unfolds.
+            if !inboxFollowsMailboxes, oldValue, !showsEveryAccount, spaceAccounts.count > 1 { inboxMergesAccounts = false }
+            guard inboxFollowsMailboxes, !oldValue, !hasFollowedMailboxes else { return }
+            hasFollowedMailboxes = true
+            if spaceAccounts.count > 1 { showsEveryAccount = true }
+        }
+    }
+    @ObservationIgnored private var hasFollowedMailboxes = false
+    /// The signed-out accounts' sheet is up (`SignedOutCard`), and shows the alert itself.
+    var showsSignInSheet = false
     /// The Inbox tab lists every account's inbox (the iPhone's, set by its layout); the
     /// iPad's lists the account picked, with All inboxes beside it in the sidebar.
     var inboxMergesAccounts = false {
@@ -466,6 +544,8 @@ final class AppModel {
         systemContacts = contacts
         // Nothing of it in the app's own folder; a test hands one of its own.
         heldDraftStore = .nowhere
+        recentSearchStore = .nowhere
+        readMailStore = .nowhere
         pictures.attach(host)
         avatarColors.attach(host)
         systemContacts.attach(host)

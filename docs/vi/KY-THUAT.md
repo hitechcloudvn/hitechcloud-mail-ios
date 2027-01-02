@@ -17,7 +17,7 @@ Dành cho kỹ sư đọc, dựng, kiểm thử, phát hành hoặc mở rộng 
 | Giấy phép | GPL-3.0-or-later, kèm quyền bổ sung cho cửa hàng ứng dụng |
 
 <!-- hitechcloud:keep -->
-Mã nguồn là bản chỉnh sửa của [Nimbra cho iOS](https://github.com/nimbra-mail/ios), từ commit `184220a` và đã gộp tới `e2803f8`. Nhóm Nimbra không phát hành, không bảo trợ và không hỗ trợ bản này. Xem [NOTICE](../../NOTICE).
+Mã nguồn là bản chỉnh sửa của [Nimbra cho iOS](https://github.com/nimbra-mail/ios), từ commit `184220a` và đã gộp tới `f2613dc`. Nhóm Nimbra không phát hành, không bảo trợ và không hỗ trợ bản này. Xem [NOTICE](../../NOTICE).
 <!-- /hitechcloud:keep -->
 
 Ứng dụng tách hai phần rõ ràng. Lõi thư lo giao thức, đăng nhập, đồng bộ, lưu trữ mã hoá, gửi thư, OpenPGP và S/MIME. Ứng dụng Swift lo màn hình, trạng thái, tác vụ nền, thông báo và những gì cần API của iOS.

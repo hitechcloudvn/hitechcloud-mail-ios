@@ -60,6 +60,17 @@ Upstream base: nimbra-mail/ios at commit `184220a2415ebb8779e379125128e759f531a4
 
 1. Merged nimbra-mail/ios up to commit `e2803f8` (2026-12-30): a Space can stand alone, deleting a folder says that its mail goes with it, and deleting a Space in Settings no longer closes the app.
 
+## 2027-01-02: merged upstream
+
+1. Merged nimbra-mail/ios up to commit `f2613dc` (2026-12-31): lists grouped by day, week, month and year, Mark all as
+   read with Undo, the strip of inbox categories, account names on rows, mail grouped by sender, the new Search, arrows
+   and what follows in an open thread, Settings on one page, sheets as tall as their content, signing in from the
+   inbox, and the fixes to Compose, Undo, links and older mail.
+2. Left out: the changes to the tab bar at the bottom (its folder button, the accounts in its round button and the
+   setting for its side), which the iPhone's layout here does not have. The Inbox and the mailbox listed
+   still follow one account, picked in the drawer.
+3. Applied three open upstream pull requests: #255, #253 and #251.
+
 ## Following upstream
 
 The rebrand is a script, so upstream changes can be merged and rebranded again:

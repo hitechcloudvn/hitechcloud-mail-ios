@@ -171,7 +171,8 @@ struct SidebarView: View {
                 title: Text(verbatim: account.nickname.isEmpty ? account.email : account.nickname), count: app.inboxUnread(account.id),
                 isSelected: !app.showsEveryAccount && account.id == app.accountID
             ) {
-                app.showsEveryAccount = false
+                // The phone's Inbox goes with it.
+                if isDrawer { app.showAccount(account.id) } else { app.showsEveryAccount = false }
                 list = .inbox
                 Task {
                     await app.selectAccount(account.id)

@@ -30,20 +30,23 @@ An email app for iPhone and iPad written in Swift 6 and SwiftUI. It reads Gmail,
 
 - **Your accounts.** Gmail, Microsoft, JMAP and any address with IMAP and SMTP servers, found for you or typed in. Several at once, and one you don't need for now can be turned off. A Microsoft account can also open the shared mailboxes it has access to. See [Accounts](#accounts).
 - **Everything within reach.** Search is at the top of every list, your mailboxes, accounts, labels and Settings are in a drawer from the left, and Compose floats at the bottom right.
-- **Inbox categories.** Any account's inbox divided into People, Notifications and Newsletters, or Important and Other, as chips with their unread counts, or left whole, which is how it starts.
+- **Inbox categories.** Any account's inbox divided into People, Notifications and Newsletters, or Important and Other, as a strip with their unread counts, or left whole, which is how it starts. Threads are grouped by when they came: Today, Yesterday, This week, Last week, then by month and year.
 - **Verified senders.** A company's own logo (BIMI) with a check when its certificate says the logo is theirs, and S/MIME and OpenPGP signatures checked. Sign and encrypt with your own certificate or key.
 - **Threads that read well.** The subject in Geist, its lines balanced as on the Mac, earlier messages folded into one line each, the latest in full with its attachments. Long web links have a compact confirmation with the complete address available before opening.
-- **One tap for the usual.** Done, Move to trash and Mark as unread are at the top of a conversation, with Snooze in More, and Reply, Reply all and Forward at the bottom. In a list, tap the star, swipe a row, or tap a sender's picture to select several.
+- **One tap for the usual.** Done, Move to trash and Mark as unread are at the top of a conversation, with Snooze in More, and Reply, Reply all and Forward at the bottom. Arrows go to the next conversation, and a setting picks what follows once one is handled. In a list, tap the star, swipe a row, or tap a sender's picture to select several.
 - **Snooze and reminders.** Later today, tomorrow, this weekend or next week, each with the time it comes back, or any date and time; **Only if nobody replies** makes it a reminder.
 - **Writing.** From any account, recipients as chips, the signature under what you write, and a formatting bar.
-- **Templates.** Keep the messages you write often: add one while you write, or start a new message with it from Mailboxes › Templates.
+- **Templates.** Keep the messages you write often: add one while you write, or start a new message with it from Templates, among the mailboxes.
 - **Search, labels and blocking.** Search any account, file threads under labels, and send a sender's mail straight to Blocked.
 - **Gatekeeper.** Turned on for an account, the first mail from someone you don't know waits for you to accept or block them, out of your inbox and without notifying.
+- **Group mail by sender.** Turned on in Settings › Lists and swipes, the conversations with one person or service share one row, to read, move or put away together.
 - **Filters.** Sort new mail as it arrives: skip the inbox, mark as read, star, label, move or bin it. Make one from a message or in Settings, and see how much mail it catches before you save it.
-- **Every account in one place.** Accounts, the inbox categories and the mailboxes in Mailboxes, with their counts, in a drawer behind the menu button or a swipe from the left edge. The inbox opens where you left it, including All inboxes. On an open iPhone Duo in portrait, each mailbox and conversation fills the screen, and Mailboxes opens over the list.
+- **Every account in one place.** Accounts, the inbox categories and the mailboxes in Mailboxes, with their counts, in a drawer behind the menu button or a swipe from the left edge. In a list of several accounts, each email says whose it is. The inbox opens where you left it, including All inboxes. On an open iPhone Duo in portrait, each mailbox and conversation fills the screen, and Mailboxes opens over the list.
 - **Inbox zero.** The aurora and a line for the day when a category is empty. Pull down to check for new mail, even at Inbox zero.
 - **Senders' pictures.** Business logos, Gravatar and website icons over the initials, from the sources you turn on, in the order you choose. Your own mail shows your account's picture: one you choose, or your Gmail or Outlook photo.
-- **People in search.** The people you write with as you type; pick one for all the mail exchanged with them.
+- **People in search.** The people you write with, before and as you type; pick one for all the mail exchanged with them.
+- **Search at hand.** People, recent files, drafts and the emails you read last are there before you type, by your thumb.
+- **Search filters.** From, date, files and unread are one tap away, and your last searches stay on this iPhone.
 - **Your language.** HiTechCloud Mail speaks 26 languages, Vietnamese among them, the same as on the Mac, and follows your iPhone's language or the one you pick for it in Settings.
 - **Liquid Glass and Dynamic Type.** The search bar, the actions and the formatting bar are the system's glass; text follows the size you set; light and dark throughout.
 

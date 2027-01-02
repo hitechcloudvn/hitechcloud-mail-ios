@@ -9,6 +9,8 @@ struct SettingsScreen<Content: View>: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 8) { content }
+                // How people find their way in a page of groups: easier to read than in a list.
+                .environment(\.sectionHeaderColor, .textSecondary)
                 .padding(.horizontal, 20)
                 .padding(.top, 4)
                 .padding(.bottom, 40)

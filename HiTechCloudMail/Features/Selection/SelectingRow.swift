@@ -11,19 +11,21 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// A tap on the picture of a row of the list `key` picks its thread.
-    func picksThreads(in key: ListingKey?) -> some View {
-        modifier(PicksThreads(key: key))
+    /// A tap on the picture of a row of the list `key` picks its thread; in an open group,
+    /// `sender` is whose.
+    func picksThreads(in key: ListingKey?, sender: String? = nil) -> some View {
+        modifier(PicksThreads(key: key, sender: sender))
     }
 }
 
 private struct PicksThreads: ViewModifier {
     let key: ListingKey?
+    let sender: String?
     @Environment(AppModel.self) private var app
 
     func body(content: Content) -> some View {
         content.environment(\.picksThread, key.map { key in
-            { id in withAnimation(.smooth(duration: 0.25)) { app.beginSelecting(in: key, with: id) } }
+            { id in withAnimation(.smooth(duration: 0.25)) { app.beginSelecting(in: key, with: id, sender: sender) } }
         })
     }
 }

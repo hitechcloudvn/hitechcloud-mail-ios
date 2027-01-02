@@ -1,13 +1,17 @@
 import SwiftUI
 
 /// One of the phone's lists with its stack: the search bar over it (`PhoneHeaderRow`), the
-/// Compose button at its foot, the edge that opens the drawer, and the threads and Gatekeeper
-/// it pushes.
+/// Compose button at its foot, the edge that opens the drawer, and the threads, sender groups
+/// and Gatekeeper it pushes.
 struct PhoneListStack<Page: View>: View {
     /// The mailbox listed, which rows are picked and people wait in; nil for Scheduled and the
     /// templates.
     let key: ListingKey?
     @Binding var pages: [MailboxNavigation.MailboxPage]
+    /// The list an open thread's arrows go through (`ThreadReader`); nil where none opens.
+    var source: ListChoice?
+    /// Changes when an open thread's page is to start over on its first one.
+    var reopened = 0
     @ViewBuilder let list: Page
     @Environment(AppModel.self) private var app
     @Environment(PhoneDrawerState.self) private var drawer: PhoneDrawerState?
@@ -28,8 +32,13 @@ struct PhoneListStack<Page: View>: View {
                 .inboxHeader(.list)
                 .navigationDestination(for: MailboxNavigation.MailboxPage.self) { page in
                     switch page {
-                    case .thread(let id): ThreadView(id: id).environment(\.asksAboutSender, pages.contains(.gatekeeper))
+                    case .thread(let id):
+                        let asks = pages.contains(.gatekeeper)
+                        ThreadReader(id: id, source: asks ? nil : source.map { .list($0) })
+                            .id(reopened)
+                            .environment(\.asksAboutSender, asks)
                     case .gatekeeper: GatekeeperView(key: key).inboxHeader(.gatekeeper)
+                    case .senderGroup(let ref): SenderGroupView(ref: ref)
                     case .mailbox, .scheduled, .templates: EmptyView()
                     }
                 }
@@ -70,14 +79,16 @@ struct PhoneHeaderRow: View {
     var body: some View {
         ZStack {
             switch header.shown {
-            case .list where isSelecting:
+            case .list where isSelecting, .senderGroup where isSelecting:
                 PhoneSelectionBar(desk: desk).transition(.opacity)
             case .list:
                 PhoneSearchBar(openDrawer: openDrawer).transition(transition)
             case .thread(let id):
                 threadActions(id).transition(transition)
             case .gatekeeper:
-                gatekeeper.transition(transition)
+                titled(Text("Gatekeeper")).transition(transition)
+            case .senderGroup(let name, let spoken):
+                titled(Text(verbatim: name).accessibilityLabel(Text(verbatim: spoken))).transition(transition)
             }
         }
         .frame(height: FloatingChrome.itemSize)
@@ -98,20 +109,21 @@ struct PhoneHeaderRow: View {
             GlassIconButton(icon: .back, label: "Back", action: back)
             Spacer(minLength: FloatingChrome.titleGap)
             if let bar = header.bar(for: id) {
-                HStack(spacing: 0) {
+                // Its arrows, then its actions, each on a glass of its own (`ThreadView`).
+                HStack(spacing: FloatingChrome.itemGap) {
                     bar.first
                     bar.second
                 }
-                .glassEffect(.regular.interactive(), in: .capsule)
                 .id(id)
             }
         }
     }
 
-    private var gatekeeper: some View {
+    /// Back and a title: Gatekeeper's, or an open group's.
+    private func titled(_ title: Text) -> some View {
         HStack(spacing: FloatingChrome.titleGap) {
             GlassIconButton(icon: .back, label: "Back", action: back)
-            NavTitle(title: Text("Gatekeeper"))
+            NavTitle(title: title)
                 .minimumScaleFactor(0.6)
                 .frame(maxWidth: .infinity)
             // Keeps the title in the middle.
@@ -151,7 +163,7 @@ struct PhoneSearchBar: View {
     }
 }
 
-/// The rounded bar at the top of the phone's lists and of Search: a glyph, the field and what
+/// The rounded bar at the top of the phone's lists: a glyph, the field and what
 /// follows it, on one capsule of Liquid Glass.
 struct SearchBarCapsule<Leading: View, Middle: View, Trailing: View>: View {
     @ViewBuilder let leading: Leading

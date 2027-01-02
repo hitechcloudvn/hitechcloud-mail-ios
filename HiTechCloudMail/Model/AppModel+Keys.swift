@@ -1,7 +1,7 @@
 import Foundation
 import HiTechCloudMailCore
 
-// The keys and certificates themselves (Settings › an account › Security, Settings › Keys, and
+// The keys and certificates themselves (Settings › an account › Security, Settings › Privacy & Security › Keys, and
 // Add key under a message), as the Mac's. Secret keys live in the Keychain through the engine.
 // A passphrase, a password, a secret key and a backup are only ever passed on to the engine, or
 // from it to the file the person picked: never kept in the app's state, logged, or put in an
@@ -159,7 +159,7 @@ extension AppModel {
         }
     }
 
-    // MARK: People's (Settings › Keys)
+    // MARK: People's (Settings › Privacy & Security › Keys)
 
     /// Reads the key book, the accounts' own keys aside. Disk.
     func loadKeyBook() async {

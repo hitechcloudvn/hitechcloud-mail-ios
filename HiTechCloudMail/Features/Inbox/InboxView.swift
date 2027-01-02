@@ -8,17 +8,21 @@ struct InboxView: View {
     // MARK: Reading
     /// Gatekeeper and the window's open conversation, kept when the adaptive layout changes.
     @Binding var path: [MailboxNavigation.MailboxPage]
-    /// No chips over a bare Inbox zero (the iPhone Duo's cover, `inboxZeroIsBare`).
+    /// No strip over a bare Inbox zero (the iPhone Duo's cover, `inboxZeroIsBare`).
     @Environment(\.inboxZeroIsBare) private var zeroIsBare
     @State private var scroll = ScrollPosition(edge: .top)
     /// How far the list is pulled down: Inbox zero's words come down with it.
     @State private var pulled: CGFloat = 0
+    /// Counts the times a notification or link asked for the thread the path has already, while
+    /// its page had gone on to another one (`ThreadReader`): the page starts over on it.
+    @State private var reopened = 0
 
     var body: some View {
-        PhoneListStack(key: app.inboxKey, pages: $path) { list }
+        PhoneListStack(key: app.inboxKey, pages: $path, source: .inbox, reopened: reopened) { list }
             // A tapped notification opens its thread here, as a tap on its row does.
             .onChange(of: app.notifiedThread, initial: true) { _, notified in
                 guard let notified else { return }
+                if path.last == .thread(notified.id), app.steppedThread?.from == notified.id { reopened += 1 }
                 path = [.thread(notified.id)]
                 app.notifiedThread = nil
                 #if DEBUG
@@ -34,6 +38,7 @@ struct InboxView: View {
             }
             // Another Space's mail, or another account's, starts at its newest.
             .onChange(of: app.activeSpace) { scroll.scrollTo(edge: .top) }
+            // So does another box: the strip chooses it from anywhere in the list.
             .onChange(of: app.inboxKey) { scroll.scrollTo(edge: .top) }
     }
 
@@ -41,33 +46,32 @@ struct InboxView: View {
         let threads = app.inboxThreads
         let shown = app.inboxFilter.apply(threads)
         let listing = app.inboxListing
+        let toSignIn = app.inboxAccountsToSignIn
+        // In a category the strip stays: it is the way back to the whole inbox.
+        let hasStrip = app.inboxHasSplit && (toSignIn.isEmpty || app.shownSplit != nil) && !(zeroIsBare && app.isWholeInboxZero)
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
+                if hasStrip { CategoryStripRoom() }
                 InboxListTitle()
-                if app.inboxHasSplit, !(zeroIsBare && app.isWholeInboxZero) {
-                    SplitChips()
-                        .padding(.top, 8)
-                        .padding(.bottom, 12)
+                if toSignIn.isEmpty {
+                    SignedOutCard(key: app.inboxKey)
+                    GatekeeperLine(key: app.inboxKey, overZero: threads.isEmpty && listing?.isListed == true)
                 }
-                GatekeeperLine(key: app.inboxKey, overZero: threads.isEmpty && listing?.isListed == true)
-                if !threads.isEmpty {
-                    if shown.isEmpty {
-                        // All or Unread is chosen under More (`InboxToolbar`).
-                        Text("No unread mail")
-                            .hitechcloudmailText(.footnote)
-                            .foregroundStyle(Color.textTertiary)
-                            .frame(maxWidth: .infinity)
-                            .padding(.top, 40)
+                if !toSignIn.isEmpty {
+                    SignInList(
+                        accounts: toSignIn, starts: { app.reconnecting = toSignIn.map(\.id) },
+                        open: app.canOpenInbox ? { withAnimation(.smooth(duration: 0.3)) { app.reconnecting = [] } } : nil
+                    )
+                    .transition(.opacity)
+                } else if !threads.isEmpty {
+                    // All or Unread is chosen under More (`InboxToolbar`).
+                    VStack(alignment: .leading, spacing: 0) {
+                        if shown.isEmpty { NoUnreadMail() }
+                        ThreadSections(threads: shown, more: app.inboxKey)
                     }
-                    ThreadSections(threads: shown)
-                    if listing?.nextPage != nil {
-                        ProgressView()
-                            .frame(maxWidth: .infinity)
-                            .padding(.bottom, 24)
-                            .task { await app.loadMoreInbox() }
-                    }
+                    .overlay(alignment: .topTrailing) { if hasStrip { UnreadLine() } }
                 } else if listing?.isListed == true {
-                    // Inbox zero fills the screen behind the bar and chips (below).
+                    // Inbox zero fills the screen behind the bar and the strip (below).
                     EmptyView()
                 } else if app.isInEmptySpace, let space = app.shownSpace {
                     // MARK: Spaces: a Space with no account has no inbox yet.
@@ -83,21 +87,24 @@ struct InboxView: View {
                         .transition(.opacity)
                 }
             }
-            // Keep the scroll view as wide as the screen even without rows or chips.
+            // Keep the scroll view as wide as the screen even without rows.
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollPosition($scroll)
+        .wakesListEnd()
         // MARK: Selection: its actions take the search bar's place (`PhoneSelectionBar`).
         .selectsThreads(in: app.inboxKey, sitsOnTabBar: false)
         .animation(.smooth(duration: 0.3), value: threads.isEmpty)
         .pullToRefresh(pulled: $pulled) { await app.refreshInboxCountingNew() }
         .scrollEdgeEffectStyle(.soft, for: .bottom)
-        .scrolledBarBlur()
-        // The whole screen, also with nothing in the list (no chips over Inbox zero),
+        .scrolledBarBlur(firms: !hasStrip)
+        .categoryStrip(isShown: hasStrip)
+        .senderGroupAlerts(app.inboxKey)
+        // The whole screen, also with nothing in the list (no strip over Inbox zero),
         // so Inbox zero behind it is laid out on the screen.
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
-            if threads.isEmpty, listing?.isListed == true {
+            if threads.isEmpty, listing?.isListed == true, toSignIn.isEmpty {
                 InboxZeroView(pull: pulled)
             } else {
                 Color.bgList

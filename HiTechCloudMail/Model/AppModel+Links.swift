@@ -12,6 +12,24 @@ extension AppModel {
         isHitechcloudMailLink(text: url.absoluteString)
     }
 
+    /// Opens a link another app handed over: one to an email, or a `mailto:` one. One that
+    /// started the app waits for its accounts to be listed.
+    func openLink(_ url: URL) {
+        guard phase != .launching else {
+            waitingLink = url
+            return
+        }
+        waitingLink = nil
+        guard !Self.isMessageLink(url) else {
+            openMessageLink(url)
+            return
+        }
+        guard openMailto(url) else { return }
+        // Their sheets would keep the new message from showing.
+        isSearching = false
+        showsSettings = false
+    }
+
     /// Opens the conversation of the email `link` names, from another app or a message:
     /// looked for in every account that is on. Says so when none has it, and when the link
     /// is not one this version reads (a newer HiTechCloud Mail's). A second link takes over from one
@@ -31,7 +49,7 @@ extension AppModel {
     /// The link that started the app, now that its accounts are listed.
     func openWaitingLink() {
         guard let link = waitingLink else { return }
-        openMessageLink(link)
+        openLink(link)
     }
 
     private func findLinked(_ link: URL) async {
